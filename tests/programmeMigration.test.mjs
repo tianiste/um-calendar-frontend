@@ -42,3 +42,16 @@ test('deduplicates renamed selections and preserves an existing current group pr
   assert.equal(result.groups[renamed], '1.skupina')
   assert.deepEqual(groups, { [oldName]: '2.skupina', [renamed]: '1.skupina' })
 })
+
+test('preserves class choices including empty selections when programme names change', () => {
+  const classes = { [oldName]: ['P-Math'], [other]: [] }
+  const result = migrateProgrammePreferences([oldName, other], {}, [], [renamed, other], classes)
+  assert.deepEqual(result.classes[renamed], ['P-Math'])
+  assert.deepEqual(result.classes[other], [])
+  assert.deepEqual(classes, { [oldName]: ['P-Math'], [other]: [] })
+  const current = migrateProgrammePreferences([oldName], {}, [], [renamed], {
+    [oldName]: ['P-Math'],
+    [renamed]: [],
+  })
+  assert.deepEqual(current.classes[renamed], [])
+})

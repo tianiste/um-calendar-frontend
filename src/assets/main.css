@@ -974,6 +974,17 @@ svg {
   height: 22px;
   accent-color: var(--primary-container);
 }
+.class-filter {
+  margin-bottom: 12px;
+}
+.class-filter summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.class-options {
+  max-height: 320px;
+  overflow-y: auto;
+}
 .programme-option > span:first-of-type {
   flex: 1;
   overflow-wrap: anywhere;

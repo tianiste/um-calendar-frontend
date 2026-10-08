@@ -3,6 +3,7 @@ export function migrateProgrammePreferences(
   groups: Record<string, string | null>,
   hidden: string[],
   available: string[],
+  classes: Record<string, string[]> = {},
 ) {
   function resolve(name: string): string {
     if (available.includes(name)) return name
@@ -13,6 +14,11 @@ export function migrateProgrammePreferences(
       : name
   }
   const migratedGroups = { ...groups }
+  const migratedClasses = { ...classes }
+  for (const [name, titles] of Object.entries(classes)) {
+    const replacement = resolve(name)
+    if (!(replacement in migratedClasses)) migratedClasses[replacement] = titles
+  }
   for (const [name, group] of Object.entries(groups)) {
     const replacement = resolve(name)
     if (!(replacement in migratedGroups)) migratedGroups[replacement] = group
@@ -20,6 +26,7 @@ export function migrateProgrammePreferences(
   return {
     selected: [...new Set(selected.map(resolve))],
     groups: migratedGroups,
+    classes: migratedClasses,
     hidden: [...new Set(hidden.map(resolve))],
   }
 }

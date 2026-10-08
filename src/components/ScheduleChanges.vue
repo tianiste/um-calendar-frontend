@@ -2,22 +2,32 @@
 import { useCalendarStore } from '@/stores/calendar'
 import { useLanguageStore } from '@/stores/language'
 import ProgrammeBadge from './ProgrammeBadge.vue'
+import type { ScheduleChange } from '@/services/scheduleInsights'
 const calendar = useCalendarStore()
 const i18n = useLanguageStore()
+function changes(items: ScheduleChange[]) {
+  return items.filter(
+    (change) =>
+      (change.before && calendar.includesClass(change.before)) ||
+      (change.after && calendar.includesClass(change.after)),
+  )
+}
 </script>
 <template>
   <template v-for="programme in calendar.programmes" :key="programme.name">
     <details
-      v-if="programme.changes.length && !calendar.hiddenProgrammes.includes(programme.name)"
+      v-if="
+        changes(programme.changes).length && !calendar.hiddenProgrammes.includes(programme.name)
+      "
       class="panel schedule-changes"
     >
       <summary>
-        {{ i18n.t('changes') }} ({{ programme.changes.length }})
+        {{ i18n.t('changes') }} ({{ changes(programme.changes).length }})
         <ProgrammeBadge :name="programme.name" />
       </summary>
       <p>{{ i18n.t('changesHelp') }}</p>
       <ul>
-        <li v-for="(change, index) in programme.changes" :key="index">
+        <li v-for="(change, index) in changes(programme.changes)" :key="index">
           <strong>{{ i18n.t(change.kind) }} · {{ (change.after || change.before)!.title }}</strong>
           <p v-if="change.before">
             {{ i18n.t('before') }}: {{ i18n.date(change.before.start) }} ·

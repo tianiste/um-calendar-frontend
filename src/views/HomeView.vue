@@ -4,6 +4,7 @@ import MonthView from '@/components/MonthView.vue'
 import WeekView from '@/components/WeekView.vue'
 import DayView from '@/components/DayView.vue'
 import GroupFilter from '@/components/GroupFilter.vue'
+import ClassFilter from '@/components/ClassFilter.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useCalendarStore } from '@/stores/calendar'
 import { useScheduleStore } from '@/stores/schedule'
@@ -46,6 +47,8 @@ const activeFilters = computed(
   () =>
     calendar.selectedCalendars.filter((name) => calendar.groupFor(name)).length +
     calendar.selectedCalendars.filter((name) => calendar.hiddenProgrammes.includes(name)).length +
+    calendar.selectedCalendars.filter((name) => calendar.selectedClasses[name] !== undefined)
+      .length +
     Number(calendar.hideOtherGroups),
 )
 const syncProblem = computed(() => calendar.usingSaved || calendar.failedCalendars.length > 0)
@@ -103,7 +106,7 @@ onUnmounted(() => window.removeEventListener('online', reconnect))
     >
       <AppIcon name="school" :size="18" /><span
         >{{ calendar.selectedCalendars.length }} {{ i18n.t('programmes')
-        }}<small v-if="calendar.hasGroupFilter"> · {{ i18n.t('filtersActive') }}</small></span
+        }}<small v-if="activeFilters"> · {{ i18n.t('filtersActive') }}</small></span
       ><AppIcon name="down" :size="16" />
     </button>
     <Teleport defer to="#mobile-filter-content" :disabled="!filtersOpen">
@@ -113,6 +116,7 @@ onUnmounted(() => window.removeEventListener('online', reconnect))
       >
         <CalendarSelector />
         <GroupFilter v-if="calendar.selectedCalendar" />
+        <ClassFilter v-if="calendar.selectedCalendar && !schedule.selecting" />
         <button
           v-if="filtersOpen && calendar.hasGroupFilter"
           class="text-button"

@@ -4,10 +4,18 @@ import { defineStore } from 'pinia'
 const english = {
   mobileFilters: 'Filters',
   closeFilters: 'Done',
-  filtersActive: 'Group filters active',
+  filtersActive: 'Filters active',
   timetableSettings: 'Timetable settings',
   syncDetails: 'Sync details',
   classDetails: 'Class details',
+  classes: 'Classes',
+  allClasses: 'All classes',
+  onlySelectedClasses: 'Only selected classes',
+  classSelectionHelp:
+    'Choose classes from this programme. Each choice includes all occurrences of that title; lectures, labs and groups are listed separately.',
+  noClasses: 'No classes are available in this timetable.',
+  noSelectedClasses:
+    'No selected classes match this timetable. Choose a class or show all classes.',
   currentClasses: 'Current classes',
   jumpDate: 'Jump to date',
   hideProgramme: 'Hide programme',
@@ -114,10 +122,18 @@ const english = {
 const slovenian: Record<keyof typeof english, string> = {
   mobileFilters: 'Filtri',
   closeFilters: 'Končano',
-  filtersActive: 'Aktivni filtri skupin',
+  filtersActive: 'Aktivni filtri',
   timetableSettings: 'Nastavitve urnika',
   syncDetails: 'Podrobnosti osveževanja',
   classDetails: 'Podrobnosti dogodka',
+  classes: 'Predmeti',
+  allClasses: 'Vsi predmeti',
+  onlySelectedClasses: 'Samo izbrani predmeti',
+  classSelectionHelp:
+    'Izberite predmete iz tega programa. Izbira vključuje vse termine z istim naslovom; predavanja, vaje in skupine so navedeni ločeno.',
+  noClasses: 'V tem urniku ni predmetov.',
+  noSelectedClasses:
+    'Noben izbrani predmet ne ustreza temu urniku. Izberite predmet ali prikažite vse predmete.',
   currentClasses: 'Trenutni dogodki',
   jumpDate: 'Skoči na datum',
   hideProgramme: 'Skrij program',

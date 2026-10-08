@@ -147,6 +147,19 @@ The latest non-empty change batch remains until dismissed, replaced by a newer b
 or the page is reloaded. These are on-device comparisons, not background notifications
 or confirmation that a removed class was cancelled.
 
+## Classes from another programme
+
+Add both programmes using **Select study programmes** and **Show timetables**.
+In each programme's **Classes** panel (under **Filters** on mobile), switch to
+**Only selected classes** and check the entries you want to include. All dated
+occurrences with the same title are included; lecture, lab and group titles remain
+separate choices. Group and programme visibility filters still apply.
+
+Choices are saved on this device and work with saved offline timetables. They apply
+to day/week/month views, upcoming classes, summaries, conflicts and change notices.
+Switch back to **All classes** to restore the programme's full timetable. Newly added
+class titles stay excluded while **Only selected classes** is active.
+
 ## Checks and Cloudflare Pages handoff
 
 ```bash

@@ -8,6 +8,7 @@ import { findOverlaps } from '@/services/eventOverlaps'
 import { scheduleChanges, type ScheduleChange } from '@/services/scheduleInsights'
 import { readCache, writeCache, isSavedCalendar, isProgrammeList } from '@/services/offlineCache'
 import { migrateProgrammePreferences } from '@/services/programmeMigration'
+import { classTitle, classVisible, isClassSelections } from '@/services/classSelection'
 
 interface ProgrammeState {
   events: CalendarEvent[]
@@ -21,6 +22,7 @@ interface ProgrammeState {
 
 const SELECTION_KEY = 'um-calendar-selected-programmes'
 const GROUPS_KEY = 'um-calendar-programme-groups'
+const CLASSES_KEY = 'um-calendar-programme-classes'
 const cacheKey = (name: string) => 'um-calendar-offline-v2:' + encodeURIComponent(name)
 function isGroups(value: unknown): value is Record<string, string | null> {
   return (
@@ -49,6 +51,20 @@ export const useCalendarStore = defineStore('calendar', () => {
   const states = ref<Record<string, ProgrammeState>>({})
   const requests = new Map<string, number>()
   const groups = ref(readCache(GROUPS_KEY, isGroups) || {})
+  const selectedClasses = ref(readCache(CLASSES_KEY, isClassSelections) || {})
+  function classesFor(name: string): string[] {
+    return [
+      ...new Set((states.value[name]?.events || []).map((event) => classTitle(event.title))),
+    ].sort((a, b) => a.localeCompare(b))
+  }
+  function setClasses(name: string, titles: string[] | null) {
+    if (titles === null) delete selectedClasses.value[name]
+    else selectedClasses.value[name] = [...new Set(titles.map(classTitle))]
+    writeCache(CLASSES_KEY, selectedClasses.value)
+  }
+  function includesClass(event: CalendarEvent): boolean {
+    return classVisible(event, selectedClasses.value)
+  }
   const hideOtherGroups = ref(localStorage.getItem('um-calendar-hide-other-groups') === 'true')
   watch(hideOtherGroups, (value) => {
     try {
@@ -92,6 +108,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     events.value.filter(
       (event) =>
         !hiddenProgrammes.value.includes(event.programme || '') &&
+        includesClass(event) &&
         (!hideOtherGroups.value || !dimmed(event)),
     ),
   )
@@ -193,8 +210,11 @@ export const useCalendarStore = defineStore('calendar', () => {
       groups.value,
       hiddenProgrammes.value,
       available,
+      selectedClasses.value,
     )
     groups.value = migrated.groups
+    selectedClasses.value = migrated.classes
+    writeCache(CLASSES_KEY, selectedClasses.value)
     hiddenProgrammes.value = migrated.hidden
     writeCache(GROUPS_KEY, groups.value)
     writeCache('um-calendar-hidden-programmes', hiddenProgrammes.value)
@@ -239,6 +259,10 @@ export const useCalendarStore = defineStore('calendar', () => {
   }
 
   return {
+    selectedClasses,
+    classesFor,
+    setClasses,
+    includesClass,
     hiddenProgrammes,
     toggleProgramme,
     showAllProgrammes,
