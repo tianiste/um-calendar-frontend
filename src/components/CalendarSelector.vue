@@ -56,6 +56,7 @@ async function loadCalendars() {
   if (!calendar.selectedCalendars.length) void calendar.setCalendars(calendar.loadSavedCalendars())
   try {
     calendars.value = await getCalendarNames()
+    calendar.reconcileCalendarNames(calendars.value)
     writeCache('um-calendar-offline-programmes', calendars.value)
   } catch {
     error.value = !cached?.length

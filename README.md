@@ -65,7 +65,7 @@ Run the development server:
 npm run dev
 ```
 
-The frontend defaults to the live FOV calendar API. During development, Vite
+The frontend defaults to the Cloudflare API at `https://api.umcalendar.com`. During development, Vite
 proxies `/api/*` requests to that API so localhost is not blocked by its CORS
 policy. No guest token is required by the current API.
 

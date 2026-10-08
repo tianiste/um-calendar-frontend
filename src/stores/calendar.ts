@@ -7,6 +7,7 @@ import { isDimmed } from '@/services/eventDisplay'
 import { findOverlaps } from '@/services/eventOverlaps'
 import { scheduleChanges, type ScheduleChange } from '@/services/scheduleInsights'
 import { readCache, writeCache, isSavedCalendar, isProgrammeList } from '@/services/offlineCache'
+import { migrateProgrammePreferences } from '@/services/programmeMigration'
 
 interface ProgrammeState {
   events: CalendarEvent[]
@@ -186,6 +187,24 @@ export const useCalendarStore = defineStore('calendar', () => {
     writeCache(SELECTION_KEY, unique)
     await Promise.all(unique.filter((name) => !states.value[name]!.lastSynced).map(loadCalendar))
   }
+  function reconcileCalendarNames(available: string[]) {
+    const migrated = migrateProgrammePreferences(
+      selectedCalendars.value,
+      groups.value,
+      hiddenProgrammes.value,
+      available,
+    )
+    groups.value = migrated.groups
+    hiddenProgrammes.value = migrated.hidden
+    writeCache(GROUPS_KEY, groups.value)
+    writeCache('um-calendar-hidden-programmes', hiddenProgrammes.value)
+    if (
+      migrated.selected.some((name, index) => name !== selectedCalendars.value[index]) ||
+      migrated.selected.length !== selectedCalendars.value.length
+    ) {
+      void setCalendars(migrated.selected)
+    }
+  }
   async function refreshCalendars() {
     await Promise.all(selectedCalendars.value.map(loadCalendar))
   }
@@ -247,6 +266,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     removeCalendar,
     loadCalendar,
     refreshCalendars,
+    reconcileCalendarNames,
     loadSavedCalendar,
     loadSavedCalendars,
     setSelectedGroup,
