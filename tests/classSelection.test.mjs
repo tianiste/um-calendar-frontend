@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createJiti } from 'jiti'
 
 const jiti = createJiti(import.meta.url)
-const { classTitle, classVisible, isClassSelections } = await jiti.import(
+const { classTitle, classTitles, classVisible, isClassSelections } = await jiti.import(
   '../src/services/classSelection.ts',
 )
 const event = (programme, title, id) => ({ programme, title, id })
@@ -36,6 +36,17 @@ test('normalizes formatting without merging different activities or groups', () 
   assert.equal(classTitle('  V-Math  1.\nskupina  '), 'V-Math 1. skupina')
   assert.notEqual(classTitle('P-Math'), classTitle('V-Math'))
   assert.notEqual(classTitle('V-Math 1. skupina'), classTitle('V-Math 2. skupina'))
+})
+
+test('programme previews and saved selections share a sorted, deduplicated class list', () => {
+  const events = [
+    event('Extra', 'P-Physics'),
+    event('Extra', 'P-Math'),
+    event('Extra', ' P-Math '),
+    event('Extra', 'V-Math'),
+  ]
+  assert.deepEqual(classTitles(events), ['P-Math', 'P-Physics', 'V-Math'])
+  assert.deepEqual(classTitles([]), [])
 })
 
 test('validates saved preferences and survives JSON persistence', () => {

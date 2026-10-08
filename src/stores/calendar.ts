@@ -6,9 +6,15 @@ import type { CalendarEvent } from '@/types/calendar'
 import { isDimmed } from '@/services/eventDisplay'
 import { findOverlaps } from '@/services/eventOverlaps'
 import { scheduleChanges, type ScheduleChange } from '@/services/scheduleInsights'
-import { readCache, writeCache, isSavedCalendar, isProgrammeList } from '@/services/offlineCache'
+import {
+  readCache,
+  writeCache,
+  isSavedCalendar,
+  isProgrammeList,
+  calendarCacheKey,
+} from '@/services/offlineCache'
 import { migrateProgrammePreferences } from '@/services/programmeMigration'
-import { classTitle, classVisible, isClassSelections } from '@/services/classSelection'
+import { classTitle, classTitles, classVisible, isClassSelections } from '@/services/classSelection'
 
 interface ProgrammeState {
   events: CalendarEvent[]
@@ -23,7 +29,6 @@ interface ProgrammeState {
 const SELECTION_KEY = 'um-calendar-selected-programmes'
 const GROUPS_KEY = 'um-calendar-programme-groups'
 const CLASSES_KEY = 'um-calendar-programme-classes'
-const cacheKey = (name: string) => 'um-calendar-offline-v2:' + encodeURIComponent(name)
 function isGroups(value: unknown): value is Record<string, string | null> {
   return (
     !!value &&
@@ -53,9 +58,7 @@ export const useCalendarStore = defineStore('calendar', () => {
   const groups = ref(readCache(GROUPS_KEY, isGroups) || {})
   const selectedClasses = ref(readCache(CLASSES_KEY, isClassSelections) || {})
   function classesFor(name: string): string[] {
-    return [
-      ...new Set((states.value[name]?.events || []).map((event) => classTitle(event.title))),
-    ].sort((a, b) => a.localeCompare(b))
+    return classTitles(states.value[name]?.events || [])
   }
   function setClasses(name: string, titles: string[] | null) {
     if (titles === null) delete selectedClasses.value[name]
@@ -132,7 +135,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
     states.value[name] = state
     const saved =
-      readCache(cacheKey(name), isSavedCalendar) ||
+      readCache(calendarCacheKey(name), isSavedCalendar) ||
       readCache('um-calendar-offline-calendar', isSavedCalendar)
     if (!state.lastSynced && saved?.name === name) {
       try {
@@ -159,7 +162,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         cacheUnavailable: false,
       }
       const updated = states.value[name]!
-      updated.cacheUnavailable = !writeCache(cacheKey(name), {
+      updated.cacheUnavailable = !writeCache(calendarCacheKey(name), {
         name,
         ics,
         updated: updated.lastSynced!.toISOString(),

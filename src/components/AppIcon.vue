@@ -1,6 +1,8 @@
 <script setup lang="ts">
 withDefaults(defineProps<{ name: string; size?: number }>(), { size: 20 })
 const paths: Record<string, string> = {
+  plus: 'M12 5v14M5 12h14',
+  edit: 'm16 3 5 5-12 12H4v-5L16 3Zm-2 2 5 5',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   eyeOff:
     'm3 3 18 18M9 5.5A12 12 0 0 1 12 5c6 0 10 7 10 7a22 22 0 0 1-3 4M6 6a22 22 0 0 0-4 6s4 7 10 7a12 12 0 0 0 5-1M10 10a3 3 0 0 0 4 4',

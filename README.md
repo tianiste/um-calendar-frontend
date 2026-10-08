@@ -149,16 +149,18 @@ or confirmation that a removed class was cancelled.
 
 ## Classes from another programme
 
-Add both programmes using **Select study programmes** and **Show timetables**.
-In each programme's **Classes** panel (under **Filters** on mobile), switch to
-**Only selected classes** and check the entries you want to include. All dated
-occurrences with the same title are included; lecture, lab and group titles remain
-separate choices. Group and programme visibility filters still apply.
+Choose your main programme, then press **Add a class**. The popup lets you fuzzy-search
+for another programme, open its timetable, and check the classes you want. You can
+also fuzzy-search the class list. Press **Add selected classes** to apply; **Cancel**,
+Escape or closing the popup leaves the timetable unchanged.
+
+All dated occurrences with the same title are included; lecture, lab and group titles
+remain separate choices. Group filters still apply. The **Edit classes** button beside
+an added programme reopens its selection. **All classes** restores a full timetable.
 
 Choices are saved on this device and work with saved offline timetables. They apply
 to day/week/month views, upcoming classes, summaries, conflicts and change notices.
-Switch back to **All classes** to restore the programme's full timetable. Newly added
-class titles stay excluded while **Only selected classes** is active.
+Newly added class titles stay excluded while a specific selection is active.
 
 ## Checks and Cloudflare Pages handoff
 

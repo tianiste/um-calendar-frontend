@@ -6,6 +6,12 @@ export function classTitle(title: string): string {
   return title.trim().replace(/\s+/g, ' ')
 }
 
+export function classTitles(events: CalendarEvent[]): string[] {
+  return [...new Set(events.map((event) => classTitle(event.title)))].sort((a, b) =>
+    a.localeCompare(b),
+  )
+}
+
 export function isClassSelections(value: unknown): value is ClassSelections {
   return (
     !!value &&

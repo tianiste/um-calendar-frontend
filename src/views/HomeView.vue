@@ -4,7 +4,7 @@ import MonthView from '@/components/MonthView.vue'
 import WeekView from '@/components/WeekView.vue'
 import DayView from '@/components/DayView.vue'
 import GroupFilter from '@/components/GroupFilter.vue'
-import ClassFilter from '@/components/ClassFilter.vue'
+import ClassPicker from '@/components/ClassPicker.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useCalendarStore } from '@/stores/calendar'
 import { useScheduleStore } from '@/stores/schedule'
@@ -116,7 +116,6 @@ onUnmounted(() => window.removeEventListener('online', reconnect))
       >
         <CalendarSelector />
         <GroupFilter v-if="calendar.selectedCalendar" />
-        <ClassFilter v-if="calendar.selectedCalendar && !schedule.selecting" />
         <button
           v-if="filtersOpen && calendar.hasGroupFilter"
           class="text-button"
@@ -151,6 +150,7 @@ onUnmounted(() => window.removeEventListener('online', reconnect))
         <div id="mobile-filter-content" />
       </div>
     </dialog>
+    <ClassPicker v-if="calendar.selectedCalendar && !schedule.selecting" />
     <template v-if="calendar.selectedCalendar && !schedule.selecting">
       <details class="compact-sync" :open="!mobile || syncProblem">
         <summary v-show="mobile">

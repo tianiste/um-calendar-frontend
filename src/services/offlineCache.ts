@@ -21,6 +21,8 @@ export interface SavedCalendar {
   ics: string
   updated: string
 }
+export const calendarCacheKey = (name: string) =>
+  'um-calendar-offline-v2:' + encodeURIComponent(name)
 export function isSavedCalendar(value: unknown): value is SavedCalendar {
   if (!value || typeof value !== 'object') return false
   const item = value as Partial<SavedCalendar>

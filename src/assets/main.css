@@ -974,20 +974,68 @@ svg {
   height: 22px;
   accent-color: var(--primary-container);
 }
-.class-filter {
-  margin-bottom: 12px;
+.class-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 16px;
 }
-.class-filter summary {
-  cursor: pointer;
-  overflow-wrap: anywhere;
+.add-class-button,
+.change-class-programme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-.class-options {
-  max-height: 320px;
-  overflow-y: auto;
+.class-selections {
+  margin: 0;
+  min-width: 0;
 }
-.programme-option > span:first-of-type {
+.class-selection-button {
+  min-height: 44px;
+  gap: 8px;
+  padding: 8px;
+}
+.class-selection-button .programme-badge {
+  min-width: 0;
   flex: 1;
-  overflow-wrap: anywhere;
+  text-align: left;
+}
+.class-picker-dialog {
+  height: min(88dvh, 760px);
+}
+.class-picker-inner {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.class-picker-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 16px;
+}
+.class-picker-content > .muted {
+  margin: 12px 0;
+}
+.class-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+@media (min-width: 700px) {
+  .class-picker-dialog {
+    margin: auto;
+    width: calc(100% - 48px);
+    max-width: 640px;
+    border-radius: 24px;
+    height: min(80dvh, 760px);
+  }
 }
 .programme-results .programme-option.selected {
   background: var(--highest);
