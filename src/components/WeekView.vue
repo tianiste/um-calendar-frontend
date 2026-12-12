@@ -4,44 +4,52 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useScheduleStore } from '@/stores/schedule'
 import { useLanguageStore } from '@/stores/language'
 import { eventsForDay, sameDay } from '@/services/eventDisplay'
-import ScheduleNavigation from './ScheduleNavigation.vue'
+import { weekStart } from '@/services/schedulePeriod'
 import EventCard from './EventCard.vue'
 import AppIcon from './AppIcon.vue'
 import CurrentClassBanner from './CurrentClassBanner.vue'
 const calendar = useCalendarStore()
 const schedule = useScheduleStore()
 const i18n = useLanguageStore()
-const collapsed = ref<Set<number>>(new Set())
 const days = computed(() => {
-  const start = new Date(schedule.date)
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+  const start = weekStart(schedule.date)
   return Array.from(
     { length: 7 },
     (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i),
   )
 })
+// Manual choices last while the week is shown, including across timetable refreshes.
+const toggled = ref<Map<number, boolean>>(new Map())
 watch(
-  days,
-  (weekDays) => {
-    const today = new Date()
-    collapsed.value = new Set(
-      weekDays.flatMap((day, index) => (sameDay(day, today) ? [] : [index])),
-    )
+  () => +days.value[0]!,
+  () => {
+    toggled.value = new Map()
   },
-  { immediate: true },
 )
+const collapsed = computed(() => {
+  const now = new Date()
+  const current = days.value.some((day) => sameDay(day, now))
+  return new Set(
+    days.value.flatMap((day, index) => {
+      const past = current && day < now && !sameDay(day, now)
+      const empty = !eventsForDay(calendar.visibleEvents, day).length && !sameDay(day, now)
+      return (toggled.value.get(index) ?? (past || empty)) ? [index] : []
+    }),
+  )
+})
 const weekEvents = computed(() =>
   calendar.visibleEvents.filter((event) =>
     days.value.some((day) => eventsForDay([event], day).length > 0),
   ),
 )
 function toggle(index: number) {
-  if (collapsed.value.has(index)) collapsed.value.delete(index)
-  else collapsed.value.add(index)
+  toggled.value.set(index, !collapsed.value.has(index))
+}
+function setAll(value: boolean) {
+  toggled.value = new Map(days.value.map((_, index) => [index, value]))
 }
 </script>
 <template>
-  <ScheduleNavigation />
   <CurrentClassBanner :events="weekEvents" />
   <div class="week-tools">
     <span
@@ -51,9 +59,9 @@ function toggle(index: number) {
       {{ i18n.t('events') }}</span
     >
     <div>
-      <button class="text-button" @click="collapsed = new Set([0, 1, 2, 3, 4, 5, 6])">
+      <button class="text-button" @click="setAll(true)">
         {{ i18n.t('collapseAll') }}</button
-      ><button class="text-button" @click="collapsed = new Set()">{{ i18n.t('expandAll') }}</button>
+      ><button class="text-button" @click="setAll(false)">{{ i18n.t('expandAll') }}</button>
     </div>
   </div>
   <div class="week-stream">

@@ -4,6 +4,9 @@ import { parseLocalDate } from '@/services/scheduleInsights'
 import { useScheduleStore } from '@/stores/schedule'
 import { useCalendarStore } from '@/stores/calendar'
 import { useLanguageStore } from '@/stores/language'
+import { showsNow, weekStart, dateKey } from '@/services/schedulePeriod'
+import { weekNumber } from '@/services/eventDisplay'
+import { useNow } from '@/composables/useNow'
 import AppIcon from './AppIcon.vue'
 import { programmeLabel } from '@/services/programmeLabel'
 import { useSwipeNavigation } from '@/composables/useSwipeNavigation'
@@ -13,12 +16,11 @@ const i18n = useLanguageStore()
 const toolbarSwipe = useSwipeNavigation((direction) => schedule.move(direction), {
   allowButtons: true,
 })
+const now = useNow()
+const current = computed(() => showsNow(schedule.view, schedule.date, now.value))
 const pickerOpen = ref(false)
 const dateInput = ref<HTMLInputElement | null>(null)
-const dateValue = computed(
-  () =>
-    `${schedule.date.getFullYear()}-${String(schedule.date.getMonth() + 1).padStart(2, '0')}-${String(schedule.date.getDate()).padStart(2, '0')}`,
-)
+const dateValue = computed(() => dateKey(schedule.date))
 async function openPicker() {
   pickerOpen.value = !pickerOpen.value
   if (pickerOpen.value) {
@@ -33,8 +35,7 @@ function selectDate(event: Event) {
 const heading = computed(() => {
   if (schedule.view === 'month') return i18n.date(schedule.date, { month: 'long', year: 'numeric' })
   if (schedule.view === 'day') return i18n.date(schedule.date)
-  const start = new Date(schedule.date)
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7))
+  const start = weekStart(schedule.date)
   const end = new Date(start)
   end.setDate(end.getDate() + 6)
   return `${i18n.date(start, { month: 'short', day: 'numeric' })} – ${i18n.date(end, { month: 'short', day: 'numeric', year: 'numeric' })}`
@@ -70,6 +71,9 @@ const heading = computed(() => {
             @change="selectDate"
             @keydown.esc="pickerOpen = false"
         /></label>
+        <p v-if="schedule.view !== 'month'" class="week-label">
+          {{ i18n.t('weekNumber') }} {{ weekNumber(schedule.date) }}
+        </p>
         <p class="today-label">
           <span class="status-dot" />{{ i18n.t('today') }}: {{ i18n.date(new Date()) }}
         </p>
@@ -81,7 +85,7 @@ const heading = computed(() => {
           @click="schedule.move(-1)"
         >
           <AppIcon name="left" /></button
-        ><button class="today-button" @click="schedule.date = new Date()">
+        ><button class="today-button" :class="{ current }" @click="schedule.date = new Date()">
           {{ i18n.t(schedule.view === 'week' ? 'thisWeek' : 'today') }}</button
         ><button
           class="icon-button"

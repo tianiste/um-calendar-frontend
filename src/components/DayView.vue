@@ -5,7 +5,6 @@ import { useScheduleStore } from '@/stores/schedule'
 import { useLanguageStore } from '@/stores/language'
 import { eventsForDay, weekNumber } from '@/services/eventDisplay'
 import CurrentClassBanner from './CurrentClassBanner.vue'
-import ScheduleNavigation from './ScheduleNavigation.vue'
 import EventCard from './EventCard.vue'
 import AppIcon from './AppIcon.vue'
 import DailySummary from './DailySummary.vue'
@@ -22,7 +21,6 @@ const events = computed(() => eventsForDay(calendar.visibleEvents, schedule.date
       }}</button
     ><span class="sync-badge">{{ i18n.t('weekNumber') }} {{ weekNumber(schedule.date) }}</span>
   </div>
-  <ScheduleNavigation />
   <DailySummary :date="schedule.date" />
   <CurrentClassBanner :events="events" />
   <div class="day-agenda">

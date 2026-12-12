@@ -4,27 +4,20 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useScheduleStore } from '@/stores/schedule'
 import { useLanguageStore } from '@/stores/language'
 import { eventsForDay, sameDay, eventType } from '@/services/eventDisplay'
-import ScheduleNavigation from './ScheduleNavigation.vue'
+import { monthDays } from '@/services/schedulePeriod'
 import EventCard from './EventCard.vue'
 import AppIcon from './AppIcon.vue'
 const calendar = useCalendarStore()
 const schedule = useScheduleStore()
 const i18n = useLanguageStore()
-const days = computed(() => {
-  const year = schedule.date.getFullYear(),
-    month = schedule.date.getMonth()
-  const first = new Date(year, month, 1)
-  const count = Math.ceil((first.getDay() + new Date(year, month + 1, 0).getDate()) / 7) * 7
-  return Array.from({ length: count }, (_, i) => new Date(year, month, i - first.getDay() + 1))
-})
+const days = computed(() => monthDays(schedule.date))
 const selectedEvents = computed(() => eventsForDay(calendar.visibleEvents, schedule.date))
 </script>
 <template>
-  <ScheduleNavigation />
   <section class="month-calendar panel" :aria-label="i18n.t('month')">
     <div class="month-grid weekday-labels">
       <span v-for="day in 7" :key="day">{{
-        i18n.date(new Date(2025, 0, day + 4), { weekday: 'short' })
+        i18n.date(new Date(2025, 0, day + 5), { weekday: 'short' })
       }}</span>
     </div>
     <div class="month-grid">

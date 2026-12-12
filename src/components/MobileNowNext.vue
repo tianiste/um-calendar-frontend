@@ -4,6 +4,8 @@ import { useCalendarStore } from '@/stores/calendar'
 import { useLanguageStore } from '@/stores/language'
 import { useScheduleStore } from '@/stores/schedule'
 import { useNow } from '@/composables/useNow'
+import { sameDay } from '@/services/eventDisplay'
+import type { CalendarEvent } from '@/types/calendar'
 import ProgrammeBadge from './ProgrammeBadge.vue'
 const calendar = useCalendarStore()
 const i18n = useLanguageStore()
@@ -17,21 +19,34 @@ const next = computed(() => eligible.value.find((event) => event.start > now.val
 const items = computed(() =>
   current.value.length ? current.value : next.value ? [next.value] : [],
 )
+function when(event: CalendarEvent) {
+  const day = sameDay(event.start, now.value)
+    ? i18n.t('today')
+    : i18n.date(event.start, { weekday: 'short', day: 'numeric', month: 'short' })
+  return `${day}, ${i18n.time(event.start)}–${i18n.time(event.end)}`
+}
+function minutesLeft(event: CalendarEvent) {
+  return Math.ceil(((current.value.length ? +event.end : +event.start) - +now.value) / 60000)
+}
+function duration(minutes: number) {
+  const hours = Math.floor(minutes / 60)
+  return `${hours ? `${hours} ${i18n.t('hours')} ` : ''}${minutes % 60} ${i18n.t('minutes')}`
+}
 </script>
 <template>
   <section class="panel mobile-now-next">
     <details v-if="items.length">
       <summary>
-        <small
-          >{{ i18n.t(current.length ? 'currentClass' : 'nextClass')
-          }}<template v-if="current.length > 1"> · {{ current.length }}</template></small
+        <strong
+          ><b
+            >{{ i18n.t(current.length ? 'nowShort' : 'nextShort')
+            }}<template v-if="current.length > 1"> ({{ current.length }})</template>:</b
+          >
+          {{ items[0]!.title }}</strong
         >
-        <strong>{{ items[0]!.title }}</strong>
-        <ProgrammeBadge v-if="items[0]!.programme" :name="items[0]!.programme!" />
-        <small v-if="calendar.usingSaved">{{ i18n.t('savedSchedule') }}</small>
         <span
-          >{{ i18n.time(items[0]!.start) }}–{{ i18n.time(items[0]!.end) }} ·
-          {{ items[0]!.location }}</span
+          >{{ when(items[0]!)
+          }}<template v-if="items[0]!.location"> · {{ items[0]!.location }}</template></span
         >
         <span
           v-if="current.length > 1 || calendar.overlaps.has(items[0]!.id)"
@@ -46,10 +61,8 @@ const items = computed(() =>
           {{ i18n.date(event.start) }} · {{ i18n.time(event.start) }}–{{ i18n.time(event.end) }} ·
           {{ event.location }}
         </p>
-        <p>
-          {{ i18n.t(current.length ? 'remaining' : 'startsIn') }}
-          {{ Math.ceil(((current.length ? +event.end : +event.start) - +now) / 60000) }}
-          {{ i18n.t('minutes') }}
+        <p v-if="minutesLeft(event) < 1440">
+          {{ i18n.t(current.length ? 'remaining' : 'startsIn') }} {{ duration(minutesLeft(event)) }}
         </p>
         <button class="text-button" @click="schedule.openDay(event.start)">
           {{ i18n.t('openDay') }}

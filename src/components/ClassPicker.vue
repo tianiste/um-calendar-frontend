@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useSheet } from '@/composables/useSheet'
+import { useSheetDrag } from '@/composables/useSheetDrag'
 import { getCalendar, getCalendarNames } from '@/services/api'
 import { parseICS } from '@/services/calendarParser'
 import { classTitles } from '@/services/classSelection'
@@ -19,6 +21,8 @@ import ProgrammeBadge from './ProgrammeBadge.vue'
 const calendar = useCalendarStore()
 const i18n = useLanguageStore()
 const dialog = ref<HTMLDialogElement | null>(null)
+const sheet = useSheet('classes')
+const drag = useSheetDrag(dialog, close)
 const searchInput = ref<HTMLInputElement | null>(null)
 const classInput = ref<HTMLInputElement | null>(null)
 const catalogue = ref<string[]>([])
@@ -86,6 +90,7 @@ async function open(name = '') {
   classSearch.value = ''
   dialog.value?.showModal()
   document.body.style.overflow = 'hidden'
+  sheet.open()
   if (name) void chooseProgramme(name)
   else {
     void loadCatalogue()
@@ -94,11 +99,15 @@ async function open(name = '') {
   }
 }
 function close() {
+  sheet.close()
+}
+watch(sheet.isOpen, (value) => {
+  if (value || !dialog.value?.open) return
   request++
   dialog.value?.close()
   document.body.style.overflow = previousOverflow
   returnFocus?.focus()
-}
+})
 async function back() {
   request++
   programme.value = ''
@@ -201,7 +210,13 @@ onBeforeUnmount(() => {
       @click="$event.target === dialog && close()"
     >
       <div class="sheet-inner class-picker-inner">
-        <header class="sheet-header">
+        <header
+          class="sheet-header"
+          @touchstart.passive="drag.touchStart"
+          @touchmove.passive="drag.touchMove"
+          @touchend.passive="drag.touchEnd"
+          @touchcancel.passive="drag.cancel"
+        >
           <h2>{{ i18n.t(editing && programme ? 'editClasses' : 'addClass') }}</h2>
           <button class="icon-button" :aria-label="i18n.t('close')" @click="close">
             <AppIcon name="close" />

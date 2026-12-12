@@ -3,6 +3,8 @@ import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // Back returns to where the previous view was scrolled.
+  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? false,
   routes: [
     {
       path: '/',

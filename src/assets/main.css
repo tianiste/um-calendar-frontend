@@ -72,8 +72,11 @@ button {
     background 0.15s,
     color 0.15s;
 }
-button:hover {
-  background-color: var(--highest);
+/* Touch browsers keep :hover after a tap, which left buttons looking pressed. */
+@media (hover: hover) {
+  button:hover {
+    background-color: var(--highest);
+  }
 }
 button:disabled {
   cursor: wait;
@@ -584,7 +587,7 @@ svg {
   font-size: 12px;
   color: var(--muted);
 }
-.weekday-labels span:first-child {
+.weekday-labels span:last-child {
   color: #ef737f;
 }
 .month-day {
@@ -1185,11 +1188,10 @@ svg {
 .next-class .text-button {
   margin-top: 6px;
 }
-.swipe-schedule {
+.swipe-schedule,
+.overview,
+.bottom-nav {
   touch-action: pan-y pinch-zoom;
-}
-.swipe-hint {
-  display: none;
 }
 .floating-today {
   position: fixed;
@@ -1213,15 +1215,6 @@ svg {
 .today-button {
   min-height: 44px;
   min-width: 44px;
-}
-@media (pointer: coarse) {
-  .swipe-hint {
-    display: block;
-    margin: 0 0 12px;
-    color: var(--muted);
-    font-size: 11px;
-    text-align: center;
-  }
 }
 @keyframes pulse {
   50% {
@@ -1443,23 +1436,6 @@ svg {
 .mobile-settings-hidden {
   display: none;
 }
-.mobile-programme-summary {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 0;
-  color: var(--muted);
-  text-align: left;
-}
-.mobile-programme-summary > span {
-  flex: 1;
-}
-.mobile-programme-summary small {
-  display: block;
-  font-size: 11px;
-}
 .mobile-filter-sheet {
   padding: 0;
   border: 1px solid var(--border);
@@ -1499,15 +1475,6 @@ svg {
 .sheet-close {
   min-height: 44px;
 }
-.compact-sync > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  cursor: pointer;
-  color: var(--muted);
-  min-height: 44px;
-  font-size: 12px;
-}
 .mobile-now-next {
   padding: 12px 16px;
   margin: 8px 0;
@@ -1543,21 +1510,6 @@ svg {
   display: grid;
   gap: 6px;
 }
-.floating-filters {
-  position: fixed;
-  bottom: calc(84px + env(safe-area-inset-bottom));
-  right: max(16px, calc((100vw - 1120px) / 2));
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 12px 18px;
-  border-radius: 24px;
-  background: var(--primary-container);
-  color: var(--on-primary);
-  box-shadow: 0 4px 20px #0004;
-}
 .filter-count {
   display: grid;
   place-items: center;
@@ -1580,7 +1532,7 @@ svg {
 }
 @media (max-width: 699px) {
   .main-content {
-    padding-bottom: calc(150px + env(safe-area-inset-bottom));
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
   }
   .overview {
     padding: 8px 10px;
@@ -1627,7 +1579,7 @@ svg {
     align-items: flex-start;
   }
   .current-class,
-  .swipe-hint {
+  .day-breadcrumb {
     display: none;
   }
   .daily-insights {
@@ -1651,14 +1603,8 @@ svg {
   .schedule-changes:not([open]) > summary .programme-badge {
     display: none;
   }
-  .floating-today {
-    left: 16px;
-    right: auto;
-    bottom: calc(84px + env(safe-area-inset-bottom));
-  }
   .date-controls button,
   .bottom-nav button,
-  .floating-filters,
   .day-heading {
     transition:
       transform 150ms ease,
@@ -1666,8 +1612,7 @@ svg {
       color 150ms ease;
   }
   .date-controls button:active,
-  .bottom-nav button:active,
-  .floating-filters:active {
+  .bottom-nav button:active {
     transform: scale(0.94);
   }
   .bottom-nav button.active svg {
@@ -1688,10 +1633,147 @@ svg {
   }
   .date-controls button,
   .bottom-nav button,
-  .floating-filters,
   .day-heading,
   .bottom-nav button.active svg {
     transition: none;
     transform: none;
+  }
+}
+
+.week-label {
+  display: none;
+}
+.filters-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--high);
+  font-weight: 600;
+  font-size: 13px;
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.sheet-row small {
+  display: block;
+  color: var(--muted);
+}
+.sheet-sync .sheet-row {
+  margin-bottom: 4px;
+}
+.sheet-header {
+  touch-action: none;
+}
+@media (max-width: 699px) {
+  /* Safari zooms the page when a focused field is smaller than 16px. */
+  input {
+    font-size: 16px;
+  }
+  .header-inner {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 12px;
+  }
+  .main-content {
+    padding-top: 0;
+  }
+  .selection-page {
+    margin-top: 16px;
+  }
+  .overview.panel {
+    position: sticky;
+    top: calc(57px + env(safe-area-inset-top));
+    z-index: 15;
+    margin: 0 -12px 8px;
+    padding: 6px 12px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--border);
+    background: var(--background);
+    box-shadow: none;
+  }
+  .overview .date-heading {
+    min-height: 32px;
+    font-size: 15px;
+  }
+  .week-label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .today-button.current {
+    background: transparent;
+    color: var(--muted);
+  }
+  /* Keeps a dragged page from widening the document without breaking sticky elements. */
+  .swipe-schedule {
+    overflow-x: clip;
+    margin: 0 -12px;
+    padding: 0 12px;
+  }
+  .mobile-now-next {
+    padding: 8px 12px;
+  }
+  .mobile-now-next summary {
+    gap: 0;
+  }
+  .mobile-now-next summary strong,
+  .mobile-now-next summary > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-now-next summary b {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .week-tools {
+    margin-bottom: 4px;
+  }
+  .week-stream {
+    gap: 6px;
+  }
+  .day-heading {
+    padding: 6px 12px;
+  }
+  .date-number {
+    height: 34px;
+    width: 34px;
+    font-size: 16px;
+  }
+  .day-heading-text strong {
+    font-size: 15px;
+  }
+  .week-day.is-today {
+    padding: 4px;
+  }
+  .sheet-header {
+    padding-top: 20px;
+  }
+  .sheet-header::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 18px);
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--highest);
+  }
+}
+/* Installed iOS apps always draw white status bar text, so keep a dark strip behind it. */
+@media (display-mode: standalone) {
+  :root:not(.dark) .app-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: env(safe-area-inset-top);
+    background: #0b1326;
   }
 }

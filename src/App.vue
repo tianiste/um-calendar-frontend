@@ -2,17 +2,24 @@
 import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import { useThemeStore } from '@/stores/theme'
+import { useMobile } from '@/composables/useMobile'
+import { useSheet } from '@/composables/useSheet'
+import { useScheduleHistory } from '@/composables/useScheduleHistory'
+import PreferenceControls from '@/components/PreferenceControls.vue'
 import { useCalendarStore } from '@/stores/calendar'
 import { useLanguageStore } from '@/stores/language'
-import { useScheduleStore, type CalendarView } from '@/stores/schedule'
+import { useScheduleStore } from '@/stores/schedule'
+import { calendarViews as views } from '@/services/schedulePeriod'
 import AppIcon from '@/components/AppIcon.vue'
 import logo from '../design/stitch/logo.svg'
 import { useSwipeNavigation } from '@/composables/useSwipeNavigation'
-const theme = useThemeStore()
+useThemeStore()
+const mobile = useMobile()
+const filters = useSheet('filters')
+useScheduleHistory()
 const calendar = useCalendarStore()
 const i18n = useLanguageStore()
 const schedule = useScheduleStore()
-const views: CalendarView[] = ['day', 'week', 'month']
 const tabsSwipe = useSwipeNavigation(
   (direction) => {
     const index = Math.max(0, Math.min(views.length - 1, views.indexOf(schedule.view) + direction))
@@ -41,32 +48,19 @@ onMounted(() => calendar.loadSavedGroup())
             <p>FOV Kranj</p>
           </div>
         </div>
-        <div class="header-actions">
-          <div class="language-switch">
-            <button
-              :class="{ active: i18n.language === 'en' }"
-              :aria-pressed="i18n.language === 'en'"
-              aria-label="Switch to English"
-              @click="i18n.language = 'en'"
-            >
-              EN</button
-            ><button
-              :class="{ active: i18n.language === 'sl' }"
-              :aria-pressed="i18n.language === 'sl'"
-              aria-label="Preklopi na slovenščino"
-              @click="i18n.language = 'sl'"
-            >
-              SLO
-            </button>
-          </div>
-          <button
-            class="icon-button theme-button"
-            :aria-label="i18n.t(theme.theme === 'dark' ? 'lightMode' : 'darkMode')"
-            @click="theme.toggleTheme"
-          >
-            <AppIcon :name="theme.theme === 'dark' ? 'moon' : 'sun'" />
-          </button>
-        </div>
+        <button
+          v-if="mobile && calendar.selectedCalendar"
+          class="filters-button"
+          aria-haspopup="dialog"
+          :aria-expanded="filters.isOpen.value"
+          @click="filters.open()"
+        >
+          <AppIcon name="filter" />{{ i18n.t('mobileFilters')
+          }}<span v-if="calendar.activeFilters" class="filter-count">{{
+            calendar.activeFilters
+          }}</span>
+        </button>
+        <PreferenceControls v-else />
       </div>
     </header>
     <RouterView />
