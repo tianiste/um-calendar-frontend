@@ -12,7 +12,12 @@ export function eventType(title: string): EventType {
   return 'other'
 }
 export function eventGroup(title: string): string | null {
-  return title.match(/(\d+)\.\s*skupina/i)?.[1] ?? title.match(/group\s+(\d+)/i)?.[1] ?? null
+  return title.match(/(\d+)\.\s*[a-z]?\s*skupina/i)?.[1] ?? title.match(/group\s+(\d+)/i)?.[1] ?? null
+}
+/** Main groups mentioned in class titles; subgroups such as "2.a" count as group 2. */
+export function eventGroups(titles: string[]): string[] {
+  const groups = titles.map(eventGroup).filter((group): group is string => !!group)
+  return [...new Set(groups)].sort((a, b) => Number(a) - Number(b))
 }
 export function isDimmed(title: string, group: string | null): boolean {
   return (
