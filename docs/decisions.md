@@ -2,6 +2,16 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-12: one "My timetable" screen
+
+- **Context:** choosing programmes, groups, visibility and single classes were four separate controls,
+  and choosing only some classes of your own programme was hard to find.
+- **Chosen by the owner:** one card per programme in a "My timetable" sheet, on phones and desktop.
+- **Consequences:** selections are still saved as full class titles, so older preferences keep working.
+  Subjects are derived from titles at display time. Titles already offered are remembered per
+  programme, which is how later additions are recognised.
+- New visitors see only their own group; earlier visitors keep the dimmed default.
+
 ## 2026-12-12: keep view, date and open sheets in the URL
 
 - **Context:** Back left the app, and reloading always returned to the week view.

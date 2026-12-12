@@ -9,9 +9,8 @@ A calendar viewer for University of Maribor class schedules. Browse your lecture
 Below 700px the app uses a compact layout. Desktop keeps the expanded setup controls.
 
 - The date bar stays pinned under the header, so previous/next and Today are always in reach.
-- **Filters** in the header opens a sheet with programmes, groups, added classes, sync details,
-  language, theme, installation and the legend. Programme changes still use **Show timetables**.
-- Close the sheet with **Done**, Escape, the system Back gesture, or by dragging its header down.
+- **My timetable** in the header opens a sheet with your programmes and the settings. Close it with
+  **Done**, Escape, the system Back gesture, or by dragging its header down.
 - The next or current class is a compact card with its day, time and room; tap it for details.
 - Swipe anywhere on the schedule, including day rows and month cells, to change dates. The page
   follows your finger and a tap still works normally. Swipe the bottom navigation to change view.
@@ -102,7 +101,7 @@ HTTPS deployment. Existing home-screen installs may cache their old icon; removi
 and adding the shortcut again may be needed after deployment. A real-device iOS and
 Android installation check remains part of the release checklist.
 
-The Filters sheet offers **Install** where the browser supports it and shows the Share-menu steps on
+**My timetable** offers **Install** where the browser supports it and shows the Share-menu steps on
 iPhone. Long-pressing the installed Android icon offers **Today** and **This week** shortcuts.
 
 Vertical scrolling, pinch zoom, screen-edge gestures and touches starting on inputs never change the
@@ -110,10 +109,11 @@ date. The hide-groups preference is remembered, and shared lectures and ungroupe
 
 ## Combining programmes
 
-Check one or more programmes in the searchable selector, then choose **Show
-timetables**. Each event has a coloured badge with its programme name. Event-type
-colours remain unchanged. Programme and group selections persist between visits;
-existing single-programme preferences and offline data are migrated automatically.
+On the first visit, choose a programme (narrow the list by year, level and attendance, or search),
+then a group, then **Whole timetable** or **Only some classes**. **My timetable** shows one card per
+programme with its group, classes, visibility and **Remove** (with undo); **Add a programme** repeats
+the same steps. Each event has a coloured badge with its programme name. Selections persist between
+visits, and preferences from earlier versions are kept.
 
 Classes from different programmes are shown as separate cards, even when their
 times coincide. An expandable overlap warning lists the conflicting events, times,
@@ -142,58 +142,23 @@ The latest non-empty change batch remains until dismissed, replaced by a newer b
 or the page is reloaded. These are on-device comparisons, not background notifications
 or confirmation that a removed class was cancelled.
 
-## Classes from another programme
+## Choosing only some classes
 
-Choose your main programme, then press **Add a class**. The popup lets you fuzzy-search
-for another programme, open its timetable, and check the classes you want. You can
-also fuzzy-search the class list. Press **Add selected classes** to apply; **Cancel**,
-Escape or closing the popup leaves the timetable unchanged.
+Press **Edit** on a programme's card and choose **Only some classes**. Classes are grouped by subject;
+expand a subject to choose lectures, labs or groups separately.
 
-All dated occurrences with the same title are included; lecture, lab and group titles
-remain separate choices. Group filters still apply. The **Edit classes** button beside
-an added programme reopens its selection. **All classes** restores a full timetable.
+Timetables change during the year, so a partial selection is kept up to date after each refresh:
 
-Choices are saved on this device and work with saved offline timetables. They apply
-to day/week/month views, upcoming classes, summaries, conflicts and change notices.
-Newly added class titles stay excluded while a specific selection is active.
+- midterms of a chosen subject, anything in a fully chosen subject, and more of the same activity and
+  group are included automatically;
+- other new classes are marked **new** on the card and in the list, and left for you to decide.
 
-## Checks and Cloudflare Pages handoff
+The programme list, filter buttons and groups come from the published data, so new ones appear without
+a code change. Programmes without classes yet say so and fill in once their timetable is published.
 
-```bash
-npm ci
-npm test
-npm run type-check
-npx eslint src build tests vite.config.ts
-npm run build-only
-```
+## Checking the published names
 
-For the existing Cloudflare Pages project, confirm its Git repository and production
-branch (`main`) before merging. Set build command `npm run build` and output directory
-`dist`, as documented in the [Cloudflare Vue guide](https://developers.cloudflare.com/pages/framework-guides/deploy-a-vue-site/).
-Use a Node version satisfying `package.json` (Node 22.12+ within the 22.x release line).
-Check that any existing `VITE_API_URL` / `VITE_API_BASE` setting points to the current
-backend rather than localhost or the retired API. These values are public build-time
-configuration, not secrets.
-
-Before production, verify programme loading on the actual Pages hostname and custom
-domain: the backend must permit each origin via CORS. A preview hostname may need its
-own backend allowance. Also test refresh, multiple programmes, mobile navigation and
-offline reopening there. Local fixture-based browser checks cannot verify production
-CORS or dashboard settings. Nothing in this repository automatically pushes or deploys.
-
-Build for production:
-
-```bash
-npm run build
-```
-
-## Tech Stack
-
-- Vue 3 with TypeScript
-- Vite
-- Tailwind CSS
-- Pinia for state management
-
-## How It Works
-
-The app fetches `.ics` calendar files from the backend API and parses them to display events. Select your calendar from the dropdown to load your schedule.
+Grouping depends on titles such as `V-Baze podatkov-2. skupina-UNI-Redni`. Unfamiliar names are shown
+in full. `npm run check:timetables` reads every published timetable and fails if a name is not
+recognised; the **Check timetables** GitHub workflow runs it every Monday. GitHub only starts
+scheduled workflows from the default branch (`main`).
