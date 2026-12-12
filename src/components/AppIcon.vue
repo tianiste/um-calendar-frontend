@@ -2,6 +2,7 @@
 withDefaults(defineProps<{ name: string; size?: number }>(), { size: 20 })
 const paths: Record<string, string> = {
   plus: 'M12 5v14M5 12h14',
+  share: 'M12 15V3m-4 4 4-4 4 4M6 11H5v10h14V11h-1',
   edit: 'm16 3 5 5-12 12H4v-5L16 3Zm-2 2 5 5',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
   eyeOff:

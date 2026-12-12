@@ -4,6 +4,9 @@ import { useScheduleStore, type CalendarView } from '@/stores/schedule'
 import { parseLocalDate } from '@/services/scheduleInsights'
 import { calendarViews, dateKey } from '@/services/schedulePeriod'
 import { leftAt } from '@/services/viewScroll'
+import { isShareHash } from '@/services/shareLink'
+import { useSharedStore } from '@/stores/shared'
+import { useSheets } from './useSheet'
 import { sameDay } from '@/services/eventDisplay'
 
 /**
@@ -15,6 +18,8 @@ export function useScheduleHistory() {
   const schedule = useScheduleStore()
   const route = useRoute()
   const router = useRouter()
+  const shared = useSharedStore()
+  const sheets = useSheets()
 
   function query() {
     return {
@@ -31,9 +36,24 @@ export function useScheduleHistory() {
   }
 
   apply(Object.fromEntries(new URLSearchParams(window.location.search)))
-  void router.isReady().then(() => {
-    if (route.name === 'home') void router.replace({ query: query() })
+  // Shared choices leave the address bar at once, so reloading does not ask about them again.
+  async function settle(hash: string) {
+    const received = shared.receive(hash)
+    await router.replace({ query: query() })
+    if (received) sheets.open('shared')
+  }
+  let started = false
+  void router.isReady().then(async () => {
+    if (route.name === 'home') await settle(route.hash)
+    started = true
   })
+  // A shared link opened while the app is already running only changes the hash.
+  watch(
+    () => route.hash,
+    (hash) => {
+      if (started && isShareHash(hash)) void settle(hash)
+    },
+  )
 
   let transition = schedule.transitionId
   watch([() => schedule.view, () => schedule.date], ([view]) => {

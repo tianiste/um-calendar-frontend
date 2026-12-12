@@ -12,6 +12,7 @@ import PreferenceControls from './PreferenceControls.vue'
 import ProgrammeCard from './ProgrammeCard.vue'
 import ProgrammeEditor from './ProgrammeEditor.vue'
 import ProgrammeSearch from './ProgrammeSearch.vue'
+import ShareButton from './ShareButton.vue'
 import ProgrammeStatus from './ProgrammeStatus.vue'
 const calendar = useCalendarStore()
 const i18n = useLanguageStore()
@@ -110,6 +111,12 @@ function undo() {
       </header>
       <div ref="body" class="sheet-body">
         <template v-if="screen === 'overview'">
+          <div v-if="calendar.replaced" class="panel card-row" role="status">
+            <span>{{ i18n.t('replacedTimetable') }}</span>
+            <button class="text-button" @click="calendar.undoReplace()">
+              {{ i18n.t('undo') }}
+            </button>
+          </div>
           <ProgrammeCard
             v-for="name in calendar.selectedCalendars"
             :key="name"
@@ -127,6 +134,7 @@ function undo() {
           <button class="primary-button add-programme" @click="sheets.open('add')">
             <AppIcon name="plus" :size="18" />{{ i18n.t('addProgramme') }}
           </button>
+          <ShareButton />
           <label v-if="calendar.hasGroupFilter" class="hide-groups-toggle"
             ><input v-model="calendar.hideOtherGroups" type="checkbox" />{{
               i18n.t('hideGroups')

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import FirstVisit from '@/components/FirstVisit.vue'
 import MyTimetable from '@/components/MyTimetable.vue'
+import SharedTimetable from '@/components/SharedTimetable.vue'
 import MonthView from '@/components/MonthView.vue'
 import WeekView from '@/components/WeekView.vue'
 import DayView from '@/components/DayView.vue'
@@ -102,15 +103,11 @@ onUnmounted(() => {
   <main class="main-content">
     <FirstVisit v-if="!calendar.selectedCalendar" />
     <MyTimetable />
+    <SharedTimetable />
     <template v-if="calendar.selectedCalendar">
       <ScheduleNavigation v-if="mobile && calendar.lastSynced" />
       <ProgrammeStatus v-if="!mobile || syncProblem" />
-      <p
-        v-for="name in unpublished"
-        :key="name"
-        class="panel notice"
-        role="status"
-      >
+      <p v-for="name in unpublished" :key="name" class="panel notice" role="status">
         <strong>{{ programmeLabel(name, i18n.language) }}</strong
         ><br />{{ i18n.t('notPublished') }}
       </p>

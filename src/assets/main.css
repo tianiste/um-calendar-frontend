@@ -1763,3 +1763,48 @@ svg {
   align-self: flex-start;
   padding-left: 0;
 }
+.secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 10px;
+  background: var(--high);
+  font-weight: 600;
+}
+.share {
+  margin: 10px 0 12px;
+  text-align: center;
+}
+.share p {
+  margin-top: 6px;
+}
+.share-link {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.shared-subjects {
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.shared-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  text-align: center;
+}
+.sheet-body > .card-row {
+  margin-bottom: 12px;
+}
+/* The sheet itself takes focus when it opens; its controls keep their own focus ring. */
+.sheet:focus-visible {
+  outline: none;
+}

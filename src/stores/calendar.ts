@@ -27,6 +27,15 @@ interface ProgrammeState {
   changes: ScheduleChange[]
 }
 
+export interface TimetableProgramme {
+  name: string
+  group: string | null
+  /** Null means every class. */
+  classes: string[] | null
+  published: string[]
+  hidden?: boolean
+}
+
 const SELECTION_KEY = 'um-calendar-selected-programmes'
 const GROUPS_KEY = 'um-calendar-programme-groups'
 const CLASSES_KEY = 'um-calendar-programme-classes'
@@ -252,6 +261,47 @@ export const useCalendarStore = defineStore('calendar', () => {
     writeCache(SELECTION_KEY, unique)
     await Promise.all(unique.filter((name) => !states.value[name]!.lastSynced).map(loadCalendar))
   }
+  /** Class titles of any programme, including ones outside the timetable. */
+  async function publishedClasses(name: string): Promise<string[]> {
+    if (states.value[name]?.lastSynced) return classesFor(name)
+    try {
+      const ics = await getCalendar(name)
+      const titles = classTitles(parseICS(ics))
+      writeCache(calendarCacheKey(name), { name, ics, updated: new Date().toISOString() })
+      return titles
+    } catch (error) {
+      const saved = readCache(calendarCacheKey(name), isSavedCalendar)
+      if (saved?.name === name) return classTitles(parseICS(saved.ics))
+      throw error
+    }
+  }
+  /** The timetable before a shared one replaced it, until undone or the page is closed. */
+  const replaced = ref<TimetableProgramme[] | null>(null)
+  async function setTimetable(items: TimetableProgramme[]) {
+    for (const { name, group, classes, published, hidden } of items) {
+      setSelectedGroup(group, name)
+      setClasses(name, classes, published)
+      if (hiddenProgrammes.value.includes(name) !== !!hidden) toggleProgramme(name)
+    }
+    await setCalendars(items.map(({ name }) => name))
+  }
+  function replaceTimetable(items: TimetableProgramme[]) {
+    replaced.value = selectedCalendars.value.length
+      ? selectedCalendars.value.map((name) => ({
+          name,
+          group: groupFor(name),
+          classes: selectedClasses.value[name] ?? null,
+          published: [],
+          hidden: hiddenProgrammes.value.includes(name),
+        }))
+      : null
+    return setTimetable(items)
+  }
+  function undoReplace() {
+    const previous = replaced.value
+    replaced.value = null
+    if (previous) void setTimetable(previous)
+  }
   function reconcileCalendarNames(available: string[]) {
     const migrated = migrateProgrammePreferences(
       selectedCalendars.value,
@@ -327,6 +377,10 @@ export const useCalendarStore = defineStore('calendar', () => {
   return {
     selectedClasses,
     newClasses,
+    publishedClasses,
+    replaced,
+    replaceTimetable,
+    undoReplace,
     catalogue,
     catalogueLoading,
     catalogueError,
