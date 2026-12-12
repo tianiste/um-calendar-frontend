@@ -3,6 +3,7 @@ import { useRoute, useRouter, type LocationQuery } from 'vue-router'
 import { useScheduleStore, type CalendarView } from '@/stores/schedule'
 import { parseLocalDate } from '@/services/scheduleInsights'
 import { calendarViews, dateKey } from '@/services/schedulePeriod'
+import { leftAt } from '@/services/viewScroll'
 import { sameDay } from '@/services/eventDisplay'
 
 /**
@@ -42,6 +43,7 @@ export function useScheduleHistory() {
     if (route.name !== 'home') return
     if (route.query.view === next.view && route.query.date === next.date) return
     const viewChanged = route.query.view !== view
+    if (viewChanged) leftAt.set(history.state?.position, window.scrollY)
     // The router stores the old scroll position while navigating, so reset it afterwards.
     void router[viewChanged ? 'push' : 'replace']({ query: next }).then(() => {
       if (navigated) window.scrollTo(0, 0)

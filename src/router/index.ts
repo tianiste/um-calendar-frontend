@@ -1,10 +1,16 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { leftAt } from '@/services/viewScroll'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  // Back returns to where the previous view was scrolled.
-  scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? false,
+  scrollBehavior: (_to, _from, savedPosition) => {
+    if (!savedPosition) return false
+    // Prefer the exact position recorded when the view was left; use it only once.
+    const top = leftAt.get(history.state?.position) ?? savedPosition.top
+    leftAt.delete(history.state?.position)
+    return { left: 0, top }
+  },
   routes: [
     {
       path: '/',
