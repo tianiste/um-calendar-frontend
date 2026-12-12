@@ -159,6 +159,17 @@ Timetables change during the year, so a partial selection is kept up to date aft
 The programme list, filter buttons and groups come from the published data, so new ones appear without
 a code change. Programmes without classes yet say so and fill in once their timetable is published.
 
+## Sharing a timetable
+
+**Share my timetable** in My timetable opens the phone's share menu, or copies a link where there is
+none. The link holds the visible programmes, groups and chosen classes as short codes after `#`, which
+browsers do not send to the server; class times are always read from the current timetable. Anyone with
+the link can see those choices.
+
+Opening a link shows its contents first. Nothing changes until the visitor accepts, and replacing an
+existing timetable can be undone from My timetable until the page is closed. Damaged links and programmes
+or classes that are no longer published are explained.
+
 ## Checking the published names
 
 Grouping depends on titles such as `V-Baze podatkov-2. skupina-UNI-Redni`. Unfamiliar names are shown

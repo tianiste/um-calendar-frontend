@@ -2,6 +2,14 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-12: share choices in the link itself
+
+- **Context:** sharing a timetable without accounts, stored data or API changes.
+- **Chosen:** references after `#` (`src/services/shareLink.ts`), with a format version. Programmes match
+  by name, then by code, like saved preferences; classes match by a fingerprint of their title.
+- **Consequences:** links stay short and current, but a renamed class can no longer be matched. Changing
+  the format needs a new version number and must keep reading old links.
+
 ## 2026-12-12: one "My timetable" screen
 
 - **Context:** choosing programmes, groups, visibility and single classes were four separate controls,
