@@ -115,6 +115,13 @@ export const useCalendarStore = defineStore('calendar', () => {
         (!hideOtherGroups.value || !dimmed(event)),
     ),
   )
+  const activeFilters = computed(
+    () =>
+      selectedCalendars.value.filter((name) => groupFor(name)).length +
+      selectedCalendars.value.filter((name) => hiddenProgrammes.value.includes(name)).length +
+      selectedCalendars.value.filter((name) => selectedClasses.value[name] !== undefined).length +
+      Number(hideOtherGroups.value),
+  )
   const overlaps = computed(() =>
     findOverlaps(visibleEvents.value.filter((event) => !dimmed(event))),
   )
@@ -129,7 +136,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       loading: true,
       error: false,
       lastSynced: old?.lastSynced || null,
-      usingSaved: !!old?.lastSynced,
+      usingSaved: !!old?.usingSaved,
       cacheUnavailable: false,
       changes: old?.changes || [],
     }
@@ -168,7 +175,11 @@ export const useCalendarStore = defineStore('calendar', () => {
         updated: updated.lastSynced!.toISOString(),
       })
     } catch {
-      if (current()) states.value[name]!.error = !states.value[name]!.lastSynced
+      if (current()) {
+        const failed = states.value[name]!
+        failed.error = !failed.lastSynced
+        failed.usingSaved = !!failed.lastSynced
+      }
     } finally {
       if (current()) states.value[name]!.loading = false
     }
@@ -284,6 +295,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     failedCalendars,
     hideOtherGroups,
     visibleEvents,
+    activeFilters,
     overlaps,
     selectedGroup,
     hasGroupFilter,

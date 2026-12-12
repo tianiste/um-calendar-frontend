@@ -128,6 +128,14 @@ const english = {
   saveFailed: 'Offline saving is unavailable on this device.',
   refreshing: 'Refreshing…',
   swipeHint: 'Swipe left or right to change dates',
+  nextShort: 'Next',
+  nowShort: 'Now',
+  appearance: 'Language and theme',
+  installApp: 'Install the app',
+  installHelp: 'Open your timetable from the home screen, even offline.',
+  installIos: 'In the browser, tap Share, then Add to Home Screen.',
+  install: 'Install',
+  hours: 'h',
 } as const
 const slovenian: Record<keyof typeof english, string> = {
   mobileFilters: 'Filtri',
@@ -256,21 +264,38 @@ const slovenian: Record<keyof typeof english, string> = {
   saveFailed: 'Shranjevanje za uporabo brez povezave v tej napravi ni na voljo.',
   refreshing: 'Osveževanje…',
   swipeHint: 'Za spremembo datuma podrsajte levo ali desno',
+  nextShort: 'Naslednje',
+  nowShort: 'Zdaj',
+  appearance: 'Jezik in tema',
+  installApp: 'Namesti aplikacijo',
+  installHelp: 'Odprite urnik z domačega zaslona, tudi brez povezave.',
+  installIos: 'V brskalniku tapnite Deli in nato Dodaj na domači zaslon.',
+  install: 'Namesti',
+  hours: 'h',
+}
+
+function initialLanguage(): 'en' | 'sl' {
+  const saved = localStorage.getItem('um-calendar-language')
+  if (saved === 'sl' || saved === 'en') return saved
+  // First of the visitor's preferred languages that the app supports.
+  const preferred = navigator.languages.find((value) => /^(sl|en)\b/i.test(value))
+  return preferred?.toLowerCase().startsWith('sl') ? 'sl' : 'en'
 }
 
 export const useLanguageStore = defineStore('language', () => {
-  const language = ref<'en' | 'sl'>(
-    localStorage.getItem('um-calendar-language') === 'sl' ? 'sl' : 'en',
-  )
+  const language = ref<'en' | 'sl'>(initialLanguage())
   const locale = computed(() => (language.value === 'sl' ? 'sl-SI' : 'en-GB'))
   watch(
     language,
     (value) => {
-      localStorage.setItem('um-calendar-language', value)
       document.documentElement.lang = value
     },
     { immediate: true },
   )
+  function setLanguage(value: 'en' | 'sl') {
+    language.value = value
+    localStorage.setItem('um-calendar-language', value)
+  }
   function t(key: keyof typeof english): string {
     return (language.value === 'sl' ? slovenian : english)[key]
   }
@@ -280,5 +305,5 @@ export const useLanguageStore = defineStore('language', () => {
   function time(value: Date) {
     return date(value, { hour: '2-digit', minute: '2-digit', hour12: false })
   }
-  return { language, locale, t, date, time }
+  return { language, setLanguage, locale, t, date, time }
 })
