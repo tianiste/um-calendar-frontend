@@ -9,6 +9,7 @@ import { matchClasses, matchProgramme } from '@/services/shareLink'
 import { useCalendarStore } from '@/stores/calendar'
 import { useLanguageStore } from '@/stores/language'
 import { useSharedStore } from '@/stores/shared'
+import AppIcon from './AppIcon.vue'
 const calendar = useCalendarStore()
 const i18n = useLanguageStore()
 const shared = useSharedStore()
@@ -85,7 +86,7 @@ watch(isOpen, async (open) => {
     document.body.style.overflow = 'hidden'
   } else {
     dialog.value?.close()
-    document.body.style.overflow = ''
+    if (!sheets.stack.value.length) document.body.style.overflow = ''
     await nextTick()
     // Going back declines; the link can be opened again.
     if (sheets.top.value !== 'shared') shared.pending = null
@@ -95,16 +96,30 @@ watch(isOpen, async (open) => {
 onUnmounted(() => {
   document.body.style.overflow = ''
 })
-function accept() {
-  if (!ready.value) return
-  void calendar.replaceTimetable(
-    programmes.value.map(({ name, group, classes }) => ({
-      name,
-      group,
-      classes,
-      published: published.value[name] || [],
-    })),
-  )
+const hasOwn = computed(() => calendar.ownCalendars.length > 0)
+const alreadyMine = computed(() =>
+  programmes.value.every(({ name }) => calendar.ownCalendars.includes(name)),
+)
+function choices() {
+  return programmes.value.map(({ name, group, classes }) => ({
+    name,
+    group,
+    classes,
+    published: published.value[name] || [],
+  }))
+}
+function view() {
+  shared.viewed = choices()
+  calendar.viewTimetable(shared.viewed)
+  sheets.back()
+}
+function add() {
+  void calendar.addTimetable(choices())
+  // Show the result, where group and classes can be adjusted.
+  void sheets.replace('timetable')
+}
+function use() {
+  void calendar.replaceTimetable(choices())
   sheets.back()
 }
 </script>
@@ -125,6 +140,9 @@ function accept() {
         @touchcancel.passive="drag.cancel"
       >
         <h2>{{ i18n.t('sharedTimetable') }}</h2>
+        <button class="icon-button" :aria-label="i18n.t('close')" @click="sheets.back()">
+          <AppIcon name="close" />
+        </button>
       </header>
       <div class="sheet-body">
         <div v-if="invalid" class="state-panel" role="alert">
@@ -167,19 +185,27 @@ function accept() {
           <p v-if="unavailable" class="muted">{{ i18n.t('sharedUnavailable') }}</p>
         </template>
         <div class="editor-footer shared-actions">
-          <p v-if="ready && calendar.selectedCalendars.length" class="muted">
-            {{ i18n.t('replaceHelp') }}
-          </p>
-          <button v-if="!invalid" class="primary-button" :disabled="!ready" @click="accept">
-            {{ i18n.t(calendar.selectedCalendars.length ? 'replaceMine' : 'useTimetable') }}
+          <button v-if="invalid" class="primary-button" @click="sheets.back()">
+            {{ i18n.t('close') }}
           </button>
-          <button class="text-button" @click="sheets.back()">
-            {{
-              i18n.t(
-                invalid ? 'close' : calendar.selectedCalendars.length ? 'keepMine' : 'chooseOwn',
-              )
-            }}
-          </button>
+          <template v-else-if="hasOwn">
+            <button class="primary-button" :disabled="!ready" @click="view">
+              {{ i18n.t('viewTimetable') }}
+            </button>
+            <button class="secondary-button" :disabled="!ready || alreadyMine" @click="add">
+              {{ i18n.t('addToMine') }}
+            </button>
+            <p class="muted">{{ i18n.t(ready && alreadyMine ? 'alreadyMine' : 'viewHelp') }}</p>
+            <button class="text-button" :disabled="!ready" @click="use">
+              {{ i18n.t('replaceMine') }}
+            </button>
+          </template>
+          <template v-else>
+            <button class="primary-button" :disabled="!ready" @click="use">
+              {{ i18n.t('useTimetable') }}
+            </button>
+            <button class="text-button" @click="sheets.back()">{{ i18n.t('chooseOwn') }}</button>
+          </template>
         </div>
       </div>
     </div>

@@ -19,7 +19,7 @@ const i18n = useLanguageStore()
 const sheets = useSheets()
 const dialog = ref<HTMLDialogElement | null>(null)
 const body = ref<HTMLElement | null>(null)
-const isOpen = computed(() => sheets.stack.value[0] === 'timetable')
+const isOpen = computed(() => sheets.stack.value[0] === 'timetable' && !calendar.viewingShared)
 const drag = useSheetDrag(dialog, () => sheets.closeAll())
 const programme = ref('')
 const removed = ref<{ name: string; index: number } | null>(null)
@@ -115,6 +115,13 @@ function undo() {
             <span>{{ i18n.t('replacedTimetable') }}</span>
             <button class="text-button" @click="calendar.undoReplace()">
               {{ i18n.t('undo') }}
+            </button>
+            <button
+              class="icon-button"
+              :aria-label="i18n.t('dismissUndo')"
+              @click="calendar.dismissReplaced()"
+            >
+              <AppIcon name="close" :size="18" />
             </button>
           </div>
           <ProgrammeCard

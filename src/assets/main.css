@@ -1808,3 +1808,23 @@ svg {
 .sheet:focus-visible {
   outline: none;
 }
+.viewing strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.2;
+}
+.app-header:has(.viewing) {
+  background: var(--highest);
+}
+.viewing-bar {
+  margin: 8px 0;
+  padding: 8px 14px;
+}
+.viewing-bar .text-button {
+  flex-shrink: 0;
+}
+.sheet-body > .card-row > span {
+  flex: 1;
+}

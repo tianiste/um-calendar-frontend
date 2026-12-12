@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { getCalendar, getCalendarNames } from '@/services/api'
 import { parseICS } from '@/services/calendarParser'
@@ -15,7 +15,13 @@ import {
 } from '@/services/offlineCache'
 import { followedClasses } from '@/services/classSubject'
 import { migrateProgrammePreferences } from '@/services/programmeMigration'
-import { classTitle, classTitles, classVisible, isClassSelections } from '@/services/classSelection'
+import {
+  classTitle,
+  classTitles,
+  classVisible,
+  isClassSelections,
+  type ClassSelections,
+} from '@/services/classSelection'
 
 interface ProgrammeState {
   events: CalendarEvent[]
@@ -40,6 +46,7 @@ const SELECTION_KEY = 'um-calendar-selected-programmes'
 const GROUPS_KEY = 'um-calendar-programme-groups'
 const CLASSES_KEY = 'um-calendar-programme-classes'
 const KNOWN_CLASSES_KEY = 'um-calendar-programme-known-classes'
+const REPLACED_KEY = 'um-calendar-replaced-timetable'
 const CATALOGUE_KEY = 'um-calendar-offline-programmes'
 function isGroups(value: unknown): value is Record<string, string | null> {
   return (
@@ -61,18 +68,47 @@ function initialHideGroups(): boolean {
   return newVisitor
 }
 
+interface OwnTimetable {
+  selected: string[]
+  groups: Record<string, string | null>
+  classes: ClassSelections
+  known: ClassSelections
+  hidden: string[]
+  hideOtherGroups: boolean
+  states: Record<string, ProgrammeState>
+}
+function isTimetable(value: unknown): value is TimetableProgramme[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every(
+      (item) =>
+        typeof item?.name === 'string' &&
+        (item.group === null || typeof item.group === 'string') &&
+        (item.classes === null || isProgrammeList(item.classes)),
+    )
+  )
+}
+
 export const useCalendarStore = defineStore('calendar', () => {
+  /** The visitor's own timetable, set aside while a shared one is on screen. */
+  const own = shallowRef<OwnTimetable | null>(null)
+  const viewingShared = computed(() => own.value !== null)
+  /** Nothing is saved while viewing, so the visitor's own timetable cannot be overwritten. */
+  function savePreference(key: string, value: unknown) {
+    if (!own.value) writeCache(key, value)
+  }
   const selectedCalendars = ref<string[]>([])
   const hiddenProgrammes = ref(readCache('um-calendar-hidden-programmes', isProgrammeList) || [])
   function toggleProgramme(name: string) {
     hiddenProgrammes.value = hiddenProgrammes.value.includes(name)
       ? hiddenProgrammes.value.filter((item) => item !== name)
       : [...hiddenProgrammes.value, name]
-    writeCache('um-calendar-hidden-programmes', hiddenProgrammes.value)
+    savePreference('um-calendar-hidden-programmes', hiddenProgrammes.value)
   }
   function showAllProgrammes() {
     hiddenProgrammes.value = []
-    writeCache('um-calendar-hidden-programmes', [])
+    savePreference('um-calendar-hidden-programmes', [])
   }
   // Kept as a read-only convenience for existing single-programme checks.
   const selectedCalendar = computed(() => selectedCalendars.value[0] || '')
@@ -88,12 +124,12 @@ export const useCalendarStore = defineStore('calendar', () => {
   function setClasses(name: string, titles: string[] | null, published: string[]) {
     if (titles === null) delete selectedClasses.value[name]
     else selectedClasses.value[name] = [...new Set(titles.map(classTitle))]
-    writeCache(CLASSES_KEY, selectedClasses.value)
+    savePreference(CLASSES_KEY, selectedClasses.value)
     markKnown(name, published)
   }
   function markKnown(name: string, published: string[]) {
     knownClasses.value[name] = [...new Set([...(knownClasses.value[name] || []), ...published])]
-    writeCache(KNOWN_CLASSES_KEY, knownClasses.value)
+    savePreference(KNOWN_CLASSES_KEY, knownClasses.value)
   }
   /** Keeps a partial selection up to date when the timetable gains classes. */
   function followNewClasses(name: string) {
@@ -105,7 +141,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     const added = followedClasses(chosen, known, published)
     if (!added.length) return
     selectedClasses.value[name] = [...chosen, ...added]
-    writeCache(CLASSES_KEY, selectedClasses.value)
+    savePreference(CLASSES_KEY, selectedClasses.value)
     markKnown(name, added)
   }
   /** Published classes a partial selection has not decided about yet. */
@@ -119,11 +155,7 @@ export const useCalendarStore = defineStore('calendar', () => {
   }
   const hideOtherGroups = ref(initialHideGroups())
   watch(hideOtherGroups, (value) => {
-    try {
-      localStorage.setItem('um-calendar-hide-other-groups', String(value))
-    } catch {
-      /* Optional preference. */
-    }
+    savePreference('um-calendar-hide-other-groups', value)
   })
   const programmes = computed(() =>
     selectedCalendars.value.map((name) => ({ name, ...states.value[name]! })),
@@ -258,7 +290,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         }
     }
     selectedCalendars.value = unique
-    writeCache(SELECTION_KEY, unique)
+    savePreference(SELECTION_KEY, unique)
     await Promise.all(unique.filter((name) => !states.value[name]!.lastSynced).map(loadCalendar))
   }
   /** Class titles of any programme, including ones outside the timetable. */
@@ -275,32 +307,94 @@ export const useCalendarStore = defineStore('calendar', () => {
       throw error
     }
   }
-  /** The timetable before a shared one replaced it, until undone or the page is closed. */
-  const replaced = ref<TimetableProgramme[] | null>(null)
-  async function setTimetable(items: TimetableProgramme[]) {
+  const ownCalendars = computed(() => own.value?.selected ?? selectedCalendars.value)
+  function viewTimetable(items: TimetableProgramme[]) {
+    // Opening a second link while viewing must not mistake the first one for the visitor's own.
+    own.value ??= {
+      selected: selectedCalendars.value,
+      groups: groups.value,
+      classes: selectedClasses.value,
+      known: knownClasses.value,
+      hidden: hiddenProgrammes.value,
+      hideOtherGroups: hideOtherGroups.value,
+      states: states.value,
+    }
+    stopRequests()
+    const byName = <T>(value: (item: TimetableProgramme) => T) =>
+      Object.fromEntries(items.map((item) => [item.name, value(item)]))
+    states.value = {}
+    selectedCalendars.value = []
+    groups.value = byName((item) => item.group)
+    selectedClasses.value = Object.fromEntries(
+      items.flatMap(({ name, classes }) => (classes ? [[name, classes]] : [])),
+    )
+    knownClasses.value = byName((item) => item.published)
+    hiddenProgrammes.value = []
+    hideOtherGroups.value = true
+    void setCalendars(items.map(({ name }) => name))
+  }
+  function stopViewing() {
+    const mine = own.value
+    if (!mine) return
+    stopRequests()
+    states.value = mine.states
+    selectedCalendars.value = mine.selected
+    groups.value = mine.groups
+    selectedClasses.value = mine.classes
+    knownClasses.value = mine.known
+    hiddenProgrammes.value = mine.hidden
+    hideOtherGroups.value = mine.hideOtherGroups
+    own.value = null
+    // Programmes may have been renamed, or stopped loading, in the meantime.
+    if (catalogue.value.length) reconcileCalendarNames(catalogue.value)
+    for (const item of programmes.value) if (item.loading) void loadCalendar(item.name)
+  }
+  /** Responses still on their way belong to the timetable that is leaving the screen. */
+  function stopRequests() {
+    for (const [name, request] of requests) requests.set(name, request + 1)
+  }
+
+  /** Adds programmes the visitor does not have yet; their existing choices stay as they are. */
+  function addTimetable(items: TimetableProgramme[]) {
+    stopViewing()
+    const added = items.filter(({ name }) => !selectedCalendars.value.includes(name))
+    applyPreferences(added)
+    return setCalendars([...selectedCalendars.value, ...added.map(({ name }) => name)])
+  }
+  /** The timetable before a shared one replaced it, kept until undone or dismissed. */
+  const replaced = ref(readCache(REPLACED_KEY, isTimetable))
+  function setReplaced(value: TimetableProgramme[] | null) {
+    replaced.value = value
+    writeCache(REPLACED_KEY, value)
+  }
+  function applyPreferences(items: TimetableProgramme[]) {
     for (const { name, group, classes, published, hidden } of items) {
       setSelectedGroup(group, name)
       setClasses(name, classes, published)
       if (hiddenProgrammes.value.includes(name) !== !!hidden) toggleProgramme(name)
     }
-    await setCalendars(items.map(({ name }) => name))
   }
   function replaceTimetable(items: TimetableProgramme[]) {
-    replaced.value = selectedCalendars.value.length
-      ? selectedCalendars.value.map((name) => ({
+    stopViewing()
+    if (selectedCalendars.value.length)
+      setReplaced(
+        selectedCalendars.value.map((name) => ({
           name,
           group: groupFor(name),
           classes: selectedClasses.value[name] ?? null,
           published: [],
           hidden: hiddenProgrammes.value.includes(name),
-        }))
-      : null
-    return setTimetable(items)
+        })),
+      )
+    applyPreferences(items)
+    return setCalendars(items.map(({ name }) => name))
   }
   function undoReplace() {
     const previous = replaced.value
-    replaced.value = null
-    if (previous) void setTimetable(previous)
+    if (!previous) return
+    setReplaced(null)
+    applyPreferences(previous)
+    void setCalendars(previous.map(({ name }) => name))
   }
   function reconcileCalendarNames(available: string[]) {
     const migrated = migrateProgrammePreferences(
@@ -312,10 +406,10 @@ export const useCalendarStore = defineStore('calendar', () => {
     )
     groups.value = migrated.groups
     selectedClasses.value = migrated.classes
-    writeCache(CLASSES_KEY, selectedClasses.value)
+    savePreference(CLASSES_KEY, selectedClasses.value)
     hiddenProgrammes.value = migrated.hidden
-    writeCache(GROUPS_KEY, groups.value)
-    writeCache('um-calendar-hidden-programmes', hiddenProgrammes.value)
+    savePreference(GROUPS_KEY, groups.value)
+    savePreference('um-calendar-hidden-programmes', hiddenProgrammes.value)
     if (
       migrated.selected.some((name, index) => name !== selectedCalendars.value[index]) ||
       migrated.selected.length !== selectedCalendars.value.length
@@ -354,7 +448,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     const legacyGroup = localStorage.getItem('um-calendar-selected-group')
     if (legacy && !(legacy in groups.value) && legacyGroup) {
       groups.value[legacy] = legacyGroup
-      writeCache(GROUPS_KEY, groups.value)
+      savePreference(GROUPS_KEY, groups.value)
     }
     return legacy ? [legacy] : []
   }
@@ -364,11 +458,11 @@ export const useCalendarStore = defineStore('calendar', () => {
   function setSelectedGroup(group: string | null, name = selectedCalendar.value) {
     if (!name) return
     groups.value[name] = group
-    writeCache(GROUPS_KEY, groups.value)
+    savePreference(GROUPS_KEY, groups.value)
   }
   function clearGroups() {
     for (const name of selectedCalendars.value) groups.value[name] = null
-    writeCache(GROUPS_KEY, groups.value)
+    savePreference(GROUPS_KEY, groups.value)
   }
   function loadSavedGroup() {
     return selectedGroup.value
@@ -379,8 +473,14 @@ export const useCalendarStore = defineStore('calendar', () => {
     newClasses,
     publishedClasses,
     replaced,
+    viewingShared,
+    ownCalendars,
+    viewTimetable,
+    stopViewing,
+    addTimetable,
     replaceTimetable,
     undoReplace,
+    dismissReplaced: () => setReplaced(null),
     catalogue,
     catalogueLoading,
     catalogueError,

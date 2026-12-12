@@ -35,9 +35,15 @@ const labels = { day: 'daily', week: 'weekly', month: 'monthly' } as const
 <template>
   <div class="app-shell">
     <header class="app-header">
-      <div class="header-inner">
+      <div v-if="calendar.viewingShared" class="header-inner viewing">
+        <strong role="status"><AppIcon name="eye" />{{ i18n.t('viewingShared') }}</strong>
+        <button class="timetable-button" @click="calendar.stopViewing()">
+          {{ i18n.t('backToMine') }}
+        </button>
+      </div>
+      <div v-else class="header-inner">
         <div class="brand">
-<img :src="logo" alt="" width="36" height="36" />
+          <img :src="logo" alt="" width="36" height="36" />
           <div>
             <h1>UM Calendar</h1>
             <p>FOV Kranj</p>

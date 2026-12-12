@@ -2,6 +2,7 @@
 import FirstVisit from '@/components/FirstVisit.vue'
 import MyTimetable from '@/components/MyTimetable.vue'
 import SharedTimetable from '@/components/SharedTimetable.vue'
+import ViewingBar from '@/components/ViewingBar.vue'
 import MonthView from '@/components/MonthView.vue'
 import WeekView from '@/components/WeekView.vue'
 import DayView from '@/components/DayView.vue'
@@ -105,6 +106,7 @@ onUnmounted(() => {
     <MyTimetable />
     <SharedTimetable />
     <template v-if="calendar.selectedCalendar">
+      <ViewingBar v-if="calendar.viewingShared" />
       <ScheduleNavigation v-if="mobile && calendar.lastSynced" />
       <ProgrammeStatus v-if="!mobile || syncProblem" />
       <p v-for="name in unpublished" :key="name" class="panel notice" role="status">
