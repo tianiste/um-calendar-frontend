@@ -2,6 +2,13 @@
 
 Why things are the way they are. Newest first.
 
+## 2026-12-12: opening a shared link never changes your own timetable
+
+- **Context:** the first version only offered to replace the visitor's timetable.
+- **Chosen by the owner:** viewing is the main action, then adding, with replacing as the last option.
+- **Consequences:** while viewing, the calendar store sets the visitor's timetable aside and
+  `savePreference` writes nothing. New saved preferences in that store must use it too.
+
 ## 2026-12-12: share choices in the link itself
 
 - **Context:** sharing a timetable without accounts, stored data or API changes.

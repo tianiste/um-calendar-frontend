@@ -166,9 +166,15 @@ none. The link holds the visible programmes, groups and chosen classes as short 
 browsers do not send to the server; class times are always read from the current timetable. Anyone with
 the link can see those choices.
 
-Opening a link shows its contents first. Nothing changes until the visitor accepts, and replacing an
-existing timetable can be undone from My timetable until the page is closed. Damaged links and programmes
-or classes that are no longer published are explained.
+Opening a link shows its contents first. Visitors without a timetable can use it as their own. Everyone
+else can:
+
+- **View timetable:** shows it under a "Viewing a shared timetable" header until **Back to mine** or a
+  reload. Nothing is saved while viewing.
+- **Add to mine:** adds the programmes they do not have yet; their own groups and classes stay as they are.
+- **Replace my timetable:** can be undone from My timetable, also after closing the app.
+
+Damaged links and programmes or classes that are no longer published are explained.
 
 ## Checking the published names
 
