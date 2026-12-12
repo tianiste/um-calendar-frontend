@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { getCalendar } from '@/services/api'
+import { getCalendar, getCalendarNames } from '@/services/api'
 import { parseICS } from '@/services/calendarParser'
 import type { CalendarEvent } from '@/types/calendar'
 import { isDimmed } from '@/services/eventDisplay'
@@ -13,6 +13,7 @@ import {
   isProgrammeList,
   calendarCacheKey,
 } from '@/services/offlineCache'
+import { followedClasses } from '@/services/classSubject'
 import { migrateProgrammePreferences } from '@/services/programmeMigration'
 import { classTitle, classTitles, classVisible, isClassSelections } from '@/services/classSelection'
 
@@ -29,6 +30,8 @@ interface ProgrammeState {
 const SELECTION_KEY = 'um-calendar-selected-programmes'
 const GROUPS_KEY = 'um-calendar-programme-groups'
 const CLASSES_KEY = 'um-calendar-programme-classes'
+const KNOWN_CLASSES_KEY = 'um-calendar-programme-known-classes'
+const CATALOGUE_KEY = 'um-calendar-offline-programmes'
 function isGroups(value: unknown): value is Record<string, string | null> {
   return (
     !!value &&
@@ -36,6 +39,17 @@ function isGroups(value: unknown): value is Record<string, string | null> {
     !Array.isArray(value) &&
     Object.values(value).every((group) => group === null || typeof group === 'string')
   )
+}
+
+/** New visitors see only their own group; earlier visitors keep the dimmed default. */
+function initialHideGroups(): boolean {
+  const saved = localStorage.getItem('um-calendar-hide-other-groups')
+  if (saved !== null) return saved === 'true'
+  const newVisitor =
+    !localStorage.getItem(SELECTION_KEY) && !localStorage.getItem('um-calendar-selected')
+  // Saved now, because choosing a programme ends the "new visitor" state.
+  if (newVisitor) writeCache('um-calendar-hide-other-groups', true)
+  return newVisitor
 }
 
 export const useCalendarStore = defineStore('calendar', () => {
@@ -60,15 +74,41 @@ export const useCalendarStore = defineStore('calendar', () => {
   function classesFor(name: string): string[] {
     return classTitles(states.value[name]?.events || [])
   }
-  function setClasses(name: string, titles: string[] | null) {
+  // Titles already offered to the visitor, so later additions can be recognised.
+  const knownClasses = ref(readCache(KNOWN_CLASSES_KEY, isClassSelections) || {})
+  function setClasses(name: string, titles: string[] | null, published: string[]) {
     if (titles === null) delete selectedClasses.value[name]
     else selectedClasses.value[name] = [...new Set(titles.map(classTitle))]
     writeCache(CLASSES_KEY, selectedClasses.value)
+    markKnown(name, published)
+  }
+  function markKnown(name: string, published: string[]) {
+    knownClasses.value[name] = [...new Set([...(knownClasses.value[name] || []), ...published])]
+    writeCache(KNOWN_CLASSES_KEY, knownClasses.value)
+  }
+  /** Keeps a partial selection up to date when the timetable gains classes. */
+  function followNewClasses(name: string) {
+    const chosen = selectedClasses.value[name]
+    const published = classesFor(name)
+    if (!chosen || !published.length) return
+    const known = knownClasses.value[name]
+    if (!known) return markKnown(name, published)
+    const added = followedClasses(chosen, known, published)
+    if (!added.length) return
+    selectedClasses.value[name] = [...chosen, ...added]
+    writeCache(CLASSES_KEY, selectedClasses.value)
+    markKnown(name, added)
+  }
+  /** Published classes a partial selection has not decided about yet. */
+  function newClasses(name: string): string[] {
+    const known = knownClasses.value[name]
+    if (!known || !selectedClasses.value[name]) return []
+    return classesFor(name).filter((title) => !known.includes(title))
   }
   function includesClass(event: CalendarEvent): boolean {
     return classVisible(event, selectedClasses.value)
   }
-  const hideOtherGroups = ref(localStorage.getItem('um-calendar-hide-other-groups') === 'true')
+  const hideOtherGroups = ref(initialHideGroups())
   watch(hideOtherGroups, (value) => {
     try {
       localStorage.setItem('um-calendar-hide-other-groups', String(value))
@@ -114,13 +154,6 @@ export const useCalendarStore = defineStore('calendar', () => {
         includesClass(event) &&
         (!hideOtherGroups.value || !dimmed(event)),
     ),
-  )
-  const activeFilters = computed(
-    () =>
-      selectedCalendars.value.filter((name) => groupFor(name)).length +
-      selectedCalendars.value.filter((name) => hiddenProgrammes.value.includes(name)).length +
-      selectedCalendars.value.filter((name) => selectedClasses.value[name] !== undefined).length +
-      Number(hideOtherGroups.value),
   )
   const overlaps = computed(() =>
     findOverlaps(visibleEvents.value.filter((event) => !dimmed(event))),
@@ -168,6 +201,7 @@ export const useCalendarStore = defineStore('calendar', () => {
         lastSynced: new Date(),
         cacheUnavailable: false,
       }
+      followNewClasses(name)
       const updated = states.value[name]!
       updated.cacheUnavailable = !writeCache(calendarCacheKey(name), {
         name,
@@ -239,6 +273,24 @@ export const useCalendarStore = defineStore('calendar', () => {
       void setCalendars(migrated.selected)
     }
   }
+  const catalogue = ref<string[]>(readCache(CATALOGUE_KEY, isProgrammeList) || [])
+  const catalogueLoading = ref(false)
+  const catalogueError = ref(false)
+  /** Programmes come from the API each time, so newly published ones appear by themselves. */
+  async function loadCatalogue() {
+    if (catalogueLoading.value) return
+    catalogueLoading.value = true
+    catalogueError.value = false
+    try {
+      catalogue.value = await getCalendarNames()
+      reconcileCalendarNames(catalogue.value)
+      writeCache(CATALOGUE_KEY, catalogue.value)
+    } catch {
+      catalogueError.value = true
+    } finally {
+      catalogueLoading.value = false
+    }
+  }
   async function refreshCalendars() {
     await Promise.all(selectedCalendars.value.map(loadCalendar))
   }
@@ -274,6 +326,11 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   return {
     selectedClasses,
+    newClasses,
+    catalogue,
+    catalogueLoading,
+    catalogueError,
+    loadCatalogue,
     classesFor,
     setClasses,
     includesClass,
@@ -295,7 +352,6 @@ export const useCalendarStore = defineStore('calendar', () => {
     failedCalendars,
     hideOtherGroups,
     visibleEvents,
-    activeFilters,
     overlaps,
     selectedGroup,
     hasGroupFilter,

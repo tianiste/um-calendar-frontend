@@ -19,7 +19,6 @@ export const useScheduleStore = defineStore('schedule', () => {
   const view = ref<CalendarView>(savedView())
   const previousView = ref<'week' | 'month'>('week')
   const date = ref(new Date())
-  const selecting = ref(false)
   const direction = ref(1)
   const transitionId = ref(0)
   // Horizontal finger offset the incoming page continues from after a swipe.
@@ -42,7 +41,6 @@ export const useScheduleStore = defineStore('schedule', () => {
   }
   function switchView(value: CalendarView) {
     setView(value)
-    selecting.value = false
   }
   function openDay(value: Date) {
     date.value = new Date(value)
@@ -65,7 +63,6 @@ export const useScheduleStore = defineStore('schedule', () => {
     view,
     previousView,
     date,
-    selecting,
     direction,
     transitionId,
     swipeOffset,

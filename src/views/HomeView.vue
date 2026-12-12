@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import CalendarSelector from '@/components/CalendarSelector.vue'
+import FirstVisit from '@/components/FirstVisit.vue'
+import MyTimetable from '@/components/MyTimetable.vue'
 import MonthView from '@/components/MonthView.vue'
 import WeekView from '@/components/WeekView.vue'
 import DayView from '@/components/DayView.vue'
-import GroupFilter from '@/components/GroupFilter.vue'
-import ClassPicker from '@/components/ClassPicker.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useCalendarStore } from '@/stores/calendar'
 import { useScheduleStore } from '@/stores/schedule'
@@ -19,12 +18,9 @@ import NextClassCard from '@/components/NextClassCard.vue'
 import ProgrammeStatus from '@/components/ProgrammeStatus.vue'
 import ScheduleChanges from '@/components/ScheduleChanges.vue'
 import { sameDay } from '@/services/eventDisplay'
+import { programmeLabel } from '@/services/programmeLabel'
 import { showsNow } from '@/services/schedulePeriod'
-import { useSheet } from '@/composables/useSheet'
-import { useSheetDrag } from '@/composables/useSheetDrag'
 import ScheduleNavigation from '@/components/ScheduleNavigation.vue'
-import PreferenceControls from '@/components/PreferenceControls.vue'
-import InstallPanel from '@/components/InstallPanel.vue'
 const calendar = useCalendarStore()
 const schedule = useScheduleStore()
 const i18n = useLanguageStore()
@@ -62,36 +58,14 @@ function followFinger(offset: number | null) {
   if (offset === null) slideFrom(dragOffset, 1)
   dragOffset = offset ?? 0
 }
-const filters = useSheet('filters')
-const filtersOpen = filters.isOpen
-const closeFilters = filters.close
-const filterDialog = ref<HTMLDialogElement | null>(null)
-const drag = useSheetDrag(filterDialog, closeFilters)
-let returnFocus: HTMLElement | null = null
+const unpublished = computed(() =>
+  calendar.programmes
+    .filter((item) => item.lastSynced && !item.loading && !item.events.length)
+    .map((item) => item.name),
+)
 const syncProblem = computed(
   () => (calendar.usingSaved && !calendar.loading) || calendar.failedCalendars.length > 0,
 )
-watch(filtersOpen, async (open) => {
-  if (open) {
-    returnFocus = document.activeElement as HTMLElement
-    filterDialog.value?.showModal()
-    document.body.style.overflow = 'hidden'
-    await nextTick()
-    filterDialog.value?.querySelector<HTMLButtonElement>('.sheet-close')?.focus()
-  } else {
-    schedule.selecting = false
-    filterDialog.value?.close()
-    document.body.style.overflow = ''
-    await nextTick()
-    returnFocus?.focus()
-  }
-})
-watch(mobile, (value) => {
-  if (!value && filtersOpen.value) closeFilters()
-})
-onUnmounted(() => {
-  document.body.style.overflow = ''
-})
 const swipe = useSwipeNavigation((direction, offset) => schedule.move(direction, offset), {
   allowButtons: true,
   drag: followFinger,
@@ -112,6 +86,9 @@ function refreshIfStale() {
 function reconnect() {
   if (calendar.selectedCalendar && !calendar.loading) void calendar.refreshCalendars()
 }
+// Saved programmes load straight away; the catalogue then resolves any that were renamed.
+void calendar.setCalendars(calendar.loadSavedCalendars())
+void calendar.loadCatalogue()
 onMounted(() => {
   window.addEventListener('online', reconnect)
   document.addEventListener('visibilitychange', refreshIfStale)
@@ -123,78 +100,20 @@ onUnmounted(() => {
 </script>
 <template>
   <main class="main-content">
-    <Teleport defer to="#mobile-filter-content" :disabled="!filtersOpen">
-      <div
-        class="desktop-settings"
-        :class="{ 'mobile-settings-hidden': mobile && !!calendar.selectedCalendar && !filtersOpen }"
-      >
-        <CalendarSelector />
-        <GroupFilter v-if="calendar.selectedCalendar" />
-        <button
-          v-if="filtersOpen && calendar.hasGroupFilter"
-          class="text-button"
-          @click="calendar.clearGroups()"
-        >
-          {{ i18n.t('reset') }} · {{ i18n.t('allGroups') }}
-        </button>
-        <ClassPicker v-if="calendar.selectedCalendar && !schedule.selecting" />
-        <template v-if="filtersOpen">
-          <section class="sheet-sync">
-            <div class="sheet-row">
-              <strong>{{ i18n.t('syncDetails') }}</strong>
-              <button
-                class="icon-button"
-                :aria-label="i18n.t('refresh')"
-                :disabled="calendar.loading"
-                @click="calendar.refreshCalendars()"
-              >
-                <AppIcon name="refresh" />
-              </button>
-            </div>
-            <ProgrammeStatus />
-          </section>
-          <div class="panel sheet-row">
-            <strong>{{ i18n.t('appearance') }}</strong>
-            <PreferenceControls />
-          </div>
-          <InstallPanel />
-        </template>
-        <footer v-if="filtersOpen" class="legend panel">
-          <h2>{{ i18n.t('legend') }}</h2>
-          <div>
-            <span v-for="type in eventTypes" :key="type" :class="type"
-              ><i class="event-dot" />{{ i18n.t(type) }}</span
-            >
-          </div>
-        </footer>
-      </div>
-    </Teleport>
-    <dialog
-      ref="filterDialog"
-      class="mobile-filter-sheet"
-      :aria-label="i18n.t('timetableSettings')"
-      @cancel.prevent="closeFilters"
-      @click="$event.target === filterDialog && closeFilters()"
-    >
-      <div class="sheet-inner">
-        <header
-          class="sheet-header"
-          @touchstart.passive="drag.touchStart"
-          @touchmove.passive="drag.touchMove"
-          @touchend.passive="drag.touchEnd"
-          @touchcancel.passive="drag.cancel"
-        >
-          <h2>{{ i18n.t('timetableSettings') }}</h2>
-          <button class="text-button sheet-close" @click="closeFilters">
-            {{ i18n.t('closeFilters') }}
-          </button>
-        </header>
-        <div id="mobile-filter-content" />
-      </div>
-    </dialog>
-    <template v-if="calendar.selectedCalendar && !schedule.selecting">
+    <FirstVisit v-if="!calendar.selectedCalendar" />
+    <MyTimetable />
+    <template v-if="calendar.selectedCalendar">
       <ScheduleNavigation v-if="mobile && calendar.lastSynced" />
       <ProgrammeStatus v-if="!mobile || syncProblem" />
+      <p
+        v-for="name in unpublished"
+        :key="name"
+        class="panel notice"
+        role="status"
+      >
+        <strong>{{ programmeLabel(name, i18n.language) }}</strong
+        ><br />{{ i18n.t('notPublished') }}
+      </p>
       <ScheduleChanges />
       <div
         v-if="calendar.selectedCalendars.every((name) => calendar.hiddenProgrammes.includes(name))"

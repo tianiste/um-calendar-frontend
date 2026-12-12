@@ -1,22 +1,24 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-/** Dialog state held in browser history, so the system Back gesture closes the sheet. */
-export function useSheet(name: string) {
+/**
+ * Open screens above the timetable, kept in browser history as `?sheet=timetable.add`. The system
+ * Back gesture therefore steps out of them one at a time.
+ */
+export function useSheets() {
   const route = useRoute()
   const router = useRouter()
-  const sheets = computed(() =>
-    String(route.query.sheet || '')
-      .split('.')
-      .filter(Boolean),
-  )
-  const isOpen = computed(() => sheets.value.includes(name))
-  function open() {
-    if (isOpen.value) return
-    void router.push({ query: { ...route.query, sheet: [...sheets.value, name].join('.') } })
+  const stack = computed(() => String(route.query.sheet || '').split('.').filter(Boolean))
+  const top = computed(() => stack.value[stack.value.length - 1] || '')
+  function open(name: string) {
+    if (top.value === name) return
+    void router.push({ query: { ...route.query, sheet: [...stack.value, name].join('.') } })
   }
-  function close() {
-    if (isOpen.value) router.back()
+  function back(steps = 1) {
+    if (stack.value.length) router.go(-Math.min(steps, stack.value.length))
   }
-  return { isOpen, open, close }
+  function closeAll() {
+    back(stack.value.length)
+  }
+  return { stack, top, open, back, closeAll }
 }
