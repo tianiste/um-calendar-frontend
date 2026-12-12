@@ -4,34 +4,28 @@ A calendar viewer for University of Maribor class schedules. Browse your lecture
 
 ## Features
 
-### Mobile-minimalist testing branch
+### Phone layout
 
-`testing/mobile-minimalist` experiments with a compact layout below 700px. It does
-not change the production branch. Desktop keeps the expanded setup controls.
+Below 700px the app uses a compact layout. Desktop keeps the expanded setup controls.
 
-- The programme summary and floating **Filters** button open the same native dialog.
-  Programmes, fuzzy search, group selection/reset, visibility, hide-other-groups and
-  the legend remain available. Programme changes still use **Show timetables** to apply.
-- Escape or **Done** closes the sheet and restores focus; background scrolling is
-  locked while it is open. The sheet scrolls independently and accounts for safe areas.
-- Sync details collapse normally, but errors/saved-data warnings stay expanded with
-  per-programme retry. Manual refresh remains beside the sync summary.
-- One compact current/next card expands to all ongoing classes and the next class.
-  Programme badges and conflict warnings remain visible. Daily totals expand to breaks.
-- Swipe schedule content or the date toolbar left/right to change dates. Swipe the
-  bottom navigation to change Day/Week/Month. Input fields, ordinary buttons, details,
-  vertical scrolling, multi-touch and screen-edge gestures are protected.
-- Date/view changes, button presses and sheet opening animate on mobile. Reduced-motion
-  preferences disable these animations. Arrow buttons and ordinary taps still work.
-- Offline caching, saved preferences, multiple programmes and overlap detection are unchanged.
+- The date bar stays pinned under the header, so previous/next and Today are always in reach.
+- **Filters** in the header opens a sheet with programmes, groups, added classes, sync details,
+  language, theme, installation and the legend. Programme changes still use **Show timetables**.
+- Close the sheet with **Done**, Escape, the system Back gesture, or by dragging its header down.
+- The next or current class is a compact card with its day, time and room; tap it for details.
+- Swipe anywhere on the schedule, including day rows and month cells, to change dates. The page
+  follows your finger and a tap still works normally. Swipe the bottom navigation to change view.
+- Reduced-motion preferences disable the animations.
 
-Manual test matrix: English/Slovenian at 320, 390 and 430px; desktop at 1200px;
-keyboard Escape/focus return; empty/failed/partial schedules; offline reopening;
-programme add/remove and independent groups; touch swipes and reduced motion.
+### Navigation and history
 
-Run locally with `npm run dev` to use the development API proxy. Cloudflare preview
-hostnames may be blocked by the backend's origin allowlist even when a build succeeds;
-that does not affect local testing or change production's API configuration.
+The view and date are kept in the URL (`/?view=day&date=2026-12-16`). Changing view adds a browser
+history entry, so Back returns to the previous view and scroll position; changing date does not.
+Reloading keeps both, and a new visit opens the last used view on today.
+
+The week view opens every day with classes, except days that have already passed. A page left open
+overnight moves on to the new day, and a timetable older than 15 minutes refreshes when the app is
+reopened. New visitors get their device's language (English or Slovenian) and light/dark theme.
 
 ### Existing capabilities
 
@@ -42,7 +36,7 @@ that does not affect local testing or change production's API configuration.
 - Quick navigation between dates
 - Next class for your selected group, with room and start countdown
 - Optional hiding of other groups across day, week, and month views
-- Horizontal swipe navigation and a thumb-accessible Today button
+- Horizontal swipe navigation
 - Saved timetable and programme list for offline use
 - Multiple selected programmes with labelled events and independent group filters
 - Cross-programme overlap warnings with expandable conflict details
@@ -108,10 +102,11 @@ HTTPS deployment. Existing home-screen installs may cache their old icon; removi
 and adding the shortcut again may be needed after deployment. A real-device iOS and
 Android installation check remains part of the release checklist.
 
-Swipe horizontally on schedule content to navigate dates. Vertical scrolling,
-pinch zoom, screen-edge gestures, and touches starting on controls are excluded.
-Navigation arrows remain available. The hide-groups preference is remembered,
-and shared lectures and ungrouped events remain visible.
+The Filters sheet offers **Install** where the browser supports it and shows the Share-menu steps on
+iPhone. Long-pressing the installed Android icon offers **Today** and **This week** shortcuts.
+
+Vertical scrolling, pinch zoom, screen-edge gestures and touches starting on inputs never change the
+date. The hide-groups preference is remembered, and shared lectures and ungrouped events remain visible.
 
 ## Combining programmes
 
